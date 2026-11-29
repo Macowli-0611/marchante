@@ -1,5 +1,6 @@
 'use client';
 
+import { hasRecordedCost } from '@/modules/shared/cost-coverage';
 import React, { useMemo, useState } from 'react';
 import { CloseButton, Dialog } from '@/components/ui/dialog';
 import { ImageCropperUploader } from '@/components/panel/image-cropper-uploader';
@@ -22,6 +23,7 @@ const LABEL = 'block text-sm font-semibold text-ink mb-1';
 export function ProductFormDialog({ productId, initialValues, categories, onClose, onSave }: ProductFormDialogProps) {
   const [values, setValues] = useState<ProductFormValues>(initialValues);
   const [saving, setSaving] = useState(false);
+  const [priceText, setPriceText] = useState(productId ? formatCop(initialValues.priceCop, { withSymbol: false }) : '');
   const margin = useMemo(
     () => calculateProductMargin(values.priceCop, values.costCop),
     [values.priceCop, values.costCop],
@@ -103,8 +105,14 @@ export function ProductFormDialog({ productId, initialValues, categories, onClos
                 type="text"
                 inputMode="numeric"
                 required
-                value={formatCop(values.priceCop, { withSymbol: false })}
-                onChange={(e) => set('priceCop', parseCopInput(e.target.value))}
+                placeholder="Ej. 15.000"
+                value={priceText}
+                onChange={(e) => {
+                  const digits = e.target.value.replace(/[^0-9]/g, '');
+                  const price = parseCopInput(digits);
+                  setPriceText(digits ? formatCop(price, { withSymbol: false }) : '');
+                  set('priceCop', price);
+                }}
                 className="w-full min-h-[44px] rounded-xl border border-ink bg-paper px-3.5 py-2 text-base font-mono-cop font-extrabold text-ink"
               />
               <p className="mt-1 text-xs text-ink-muted">
@@ -121,11 +129,22 @@ export function ProductFormDialog({ productId, initialValues, categories, onClos
                 type="text"
                 inputMode="numeric"
                 value={formatCop(values.costCop, { withSymbol: false })}
-                onChange={(e) => set('costCop', parseCopInput(e.target.value))}
+                onChange={(e) => {
+                  const costCop = parseCopInput(e.target.value);
+                  setValues((prev) => ({ ...prev, costCop, zeroCostConfirmed: false }));
+                }}
                 className="w-full min-h-[44px] rounded-xl border border-line bg-paper px-3.5 py-2 text-base font-mono-cop font-bold text-ink"
               />
+              {values.costCop === 0 && (
+                <label className="flex min-h-11 items-center gap-2 text-xs">
+                  <input type="checkbox" checked={values.zeroCostConfirmed} onChange={(e) => set('zeroCostConfirmed', e.target.checked)} />
+                  Confirmo que el costo es $0
+                </label>
+              )}
               <p className="mt-1 text-xs font-semibold text-profit">
-                Te ganas {formatCop(margin.profitCop)} ({margin.marginPercent}%)
+                {hasRecordedCost(values.costCop, values.zeroCostConfirmed) && priceText
+                  ? `Margen bruto: ${formatCop(margin.profitCop)} (${margin.marginPercent}%)`
+                  : 'Completa el precio y el costo para ver el margen estimado.'}
               </p>
             </div>
           </div>

@@ -17,9 +17,12 @@ export function CustomerHistoryDialog({ detail, loading, onClose }: CustomerHist
     <Dialog labelledBy="cust-hist-title" onClose={onClose} scrollable>
       <div className="card-boleto-strong w-full max-w-lg max-h-[90dvh] overflow-y-auto p-5 sm:p-6 space-y-4 rounded-b-none sm:rounded-b-2xl">
         {loading || !detail ? (
-          <p id="cust-hist-title" role="status" className="text-sm font-semibold text-center py-8">
-            Cargando historial del cliente...
-          </p>
+          <div className="flex items-center justify-between gap-3">
+            <p id="cust-hist-title" role="status" className="text-sm font-semibold text-center py-8">
+              Cargando historial del cliente...
+            </p>
+            <CloseButton label="Cerrar historial" onClick={onClose} />
+          </div>
         ) : (
           <>
             <div className="flex items-start justify-between gap-3 border-b border-dashed border-line pb-3">

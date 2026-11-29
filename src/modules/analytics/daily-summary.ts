@@ -1,3 +1,4 @@
+import { lineMissingCost, missingCostMessage } from '@/modules/shared/cost-coverage';
 import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
 import { withTenantContext } from '@/db';
 import {
@@ -40,6 +41,7 @@ export interface DailySummaryData {
   currentTimeBogota: string;
   openStatus: ReturnType<typeof evaluateBusinessOpenStatus>;
   metrics: {
+    missingCostSalesCount: number;
     totalSoldCop: number;
     salesCount: number;
     totalCostOfSoldCop: number;
@@ -68,6 +70,7 @@ export interface DailySummaryData {
   pendingOrdersCount: number;
   activeProductsCount: number;
   recentSalesToday: Array<{
+    missingCost: boolean;
     id: string;
     saleCode: string;
     totalCop: number;
@@ -97,6 +100,7 @@ export function buildHumanDailyNarrative(params: {
   yesterdaySoldCop: number;
   /** Si se da, la comparación es contra ayer a esta misma hora. */
   yesterdaySameTimeSoldCop?: number;
+  missingCostSalesCount?: number;
   starProduct: StarProductOfTheDay | null;
 }): DailySummaryData['narrative'] & { vsYesterdayText: string } {
   const operatingExpensesCop = params.operatingExpensesCop ?? params.expensesCop;
@@ -125,6 +129,16 @@ export function buildHumanDailyNarrative(params: {
     }
   } else if (params.totalSoldCop > 0 && params.yesterdaySoldCop === 0) {
     vsYesterdayText = '¡Mejor que ayer! (ayer estuvo en $ 0)';
+  }
+
+  if (params.missingCostSalesCount) {
+    return {
+      headline: `Hoy llevas ${formatCop(params.totalSoldCop)} en ventas.`,
+      storyParagraph: missingCostMessage(params.missingCostSalesCount),
+      starProductSentence: params.starProduct ? `Tu producto más vendido es ${params.starProduct.productName}.` : 'Todavía no hay un producto destacado.',
+      tipOfTheDay: 'Revisa los costos de tus productos antes de la próxima venta.',
+      vsYesterdayText,
+    };
   }
 
   // Caso 1: Día sin ventas ni gastos todavía
@@ -351,7 +365,9 @@ export async function getDailySummary(
 
     const starProduct = rankedProducts[0] || null;
 
+    const missingCostSales = new Set(todayItems.filter(lineMissingCost).map((item) => item.saleId));
     const narrativeWithComparison = buildHumanDailyNarrative({
+      missingCostSalesCount: missingCostSales.size,
       ownerName: business.ownerName,
       businessName: business.name,
       totalSoldCop,
@@ -386,6 +402,7 @@ export async function getDailySummary(
       currentTimeBogota: formatBogotaTime12h(now),
       openStatus,
       metrics: {
+        missingCostSalesCount: missingCostSales.size,
         totalSoldCop,
         salesCount: todaySales.length,
         totalCostOfSoldCop,
@@ -413,6 +430,7 @@ export async function getDailySummary(
         const lines = todayItems.filter((i) => i.saleId === s.id);
         return {
           id: s.id,
+          missingCost: missingCostSales.has(s.id),
           saleCode: s.saleCode,
           totalCop: s.totalCop,
           grossProfitCop: s.grossProfitCop,

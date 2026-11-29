@@ -17,7 +17,7 @@ interface CheckoutDialogProps {
   onClose: () => void;
 }
 
-const INPUT_CLASS = 'w-full min-h-[44px] rounded-xl border border-line bg-paper px-3 py-2 text-sm text-ink';
+const INPUT_CLASS = 'w-full min-h-[44px] rounded-xl border border-line bg-paper px-3 py-2 text-base sm:text-sm text-ink';
 
 /** Carrito, datos del comprador y envío del pedido por WhatsApp (C4..C8). */
 export function CheckoutDialog({ business, theme, cart, checkout, onClose }: CheckoutDialogProps) {
@@ -82,7 +82,7 @@ function OrderConfirmation({
 
       <div className="rounded-xl border border-line bg-canvas p-3.5 space-y-1.5">
         <p className="text-xs font-bold text-ink-muted">Vista previa del mensaje generado:</p>
-        <pre className="whitespace-pre-wrap text-xs font-mono-cop text-ink leading-relaxed">
+        <pre className="break-words whitespace-pre-wrap text-xs font-mono-cop text-ink leading-relaxed">
           {order.whatsappMessage}
         </pre>
       </div>
@@ -109,7 +109,7 @@ function CartLines({ cart }: { cart: CartState }) {
               type="button"
               onClick={() => cart.changeQuantity(item.cartLineId, -1)}
               aria-label={`Quitar uno de ${item.name}`}
-              className="h-9 w-9 inline-flex items-center justify-center text-ink cursor-pointer"
+              className="h-11 w-11 sm:h-9 sm:w-9 inline-flex items-center justify-center text-ink cursor-pointer"
             >
               {item.quantity === 1 ? (
                 <Trash2 className="h-3.5 w-3.5 text-danger" />
@@ -122,7 +122,7 @@ function CartLines({ cart }: { cart: CartState }) {
               type="button"
               onClick={() => cart.changeQuantity(item.cartLineId, 1)}
               aria-label={`Sumar uno de ${item.name}`}
-              className="h-9 w-9 inline-flex items-center justify-center text-ink cursor-pointer"
+              className="h-11 w-11 sm:h-9 sm:w-9 inline-flex items-center justify-center text-ink cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
             </button>
@@ -274,7 +274,7 @@ function CheckoutForm({
           value={f.orderNotes}
           onChange={(e) => f.setOrderNotes(e.target.value)}
           placeholder="Ej. Pago con billete de $50.000, timbrar en el 2do piso..."
-          className="w-full min-h-[42px] rounded-xl border border-line bg-paper px-3 py-2 text-sm text-ink"
+          className="w-full min-h-[42px] rounded-xl border border-line bg-paper px-3 py-2 text-base sm:text-sm text-ink"
         />
       </div>
 

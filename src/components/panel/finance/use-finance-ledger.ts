@@ -38,7 +38,10 @@ export function useFinanceLedger(initialData: LedgerData) {
       });
       const res = await fetch(`/api/panel/finance?${params.toString()}`);
       const data = await res.json();
-      if (res.ok && data.ok) setLedger(data);
+      if (!res.ok || !data.ok) throw new Error();
+      setLedger(data);
+    } catch {
+      setFeedback({ type: 'error', message: 'No se pudo actualizar la lista. Vuelve a cargarla para ver los últimos movimientos.' });
     } finally {
       setLoading(false);
     }
@@ -96,7 +99,7 @@ export function useFinanceLedger(initialData: LedgerData) {
     const { ok, data } = await sendJson('PATCH', {
       movementId: entry.id,
       reason: 'Anulado por corrección del vendedor',
-    });
+    }).catch(() => ({ ok: false, data: { error: 'Se perdió la conexión. Actualiza los movimientos para comprobar la anulación.' } }));
     if (!ok) {
       setFeedback({ type: 'error', message: data.error || 'No se pudo anular el movimiento' });
       return;

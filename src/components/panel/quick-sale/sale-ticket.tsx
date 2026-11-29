@@ -25,7 +25,7 @@ export function SaleTicket({ ticket, paymentMethods, customers }: SaleTicketProp
   const methods = paymentMethods.length > 0 ? paymentMethods : FALLBACK_METHODS;
 
   return (
-    <section className="lg:col-span-5 lg:sticky lg:top-24">
+    <section id="tiquete" className="scroll-mt-24 lg:col-span-5 lg:sticky lg:top-24">
       <form onSubmit={ticket.submit} className="card-boleto-strong p-5 space-y-4">
         <div className="flex items-center justify-between border-b border-dashed border-line pb-3">
           <h2 className="font-display text-xl font-bold text-ink flex items-center gap-2">
@@ -183,7 +183,7 @@ export function SaleTicket({ ticket, paymentMethods, customers }: SaleTicketProp
           </div>
           {totals.totalUnits > 0 && (
             <p className="text-xs font-semibold text-profit">
-              Ganancia estimada en esta venta: {formatCop(totals.grossProfitCop)}
+              {totals.missingCost ? 'Margen pendiente. Hay productos sin costo confirmado.' : `Ganancia estimada en esta venta: ${formatCop(totals.grossProfitCop)}`}
             </p>
           )}
 
@@ -221,7 +221,7 @@ export function SaleTicket({ ticket, paymentMethods, customers }: SaleTicketProp
 
         <button
           type="submit"
-          disabled={lines.length === 0 || ticket.submitting}
+          disabled={lines.length === 0 || ticket.submitting || !ticket.storageReady}
           className="w-full min-h-[54px] px-5 rounded-2xl border-2 border-ink bg-brand text-base font-extrabold text-paper shadow-stamp-3 hover:bg-brand-strong disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer transition-all"
         >
           <Zap className="h-5 w-5" />

@@ -1,3 +1,4 @@
+import { hasRecordedCost } from '@/modules/shared/cost-coverage';
 import React from 'react';
 import { Layers, Save, Sparkles } from 'lucide-react';
 import { marginHealthClass, marginHealthTextClass } from '@/components/ui/margin-badge';
@@ -16,6 +17,7 @@ interface ProductCostingRowProps {
 
 /** Costo, precio, ganancia y margen de un producto, con precio sugerido (H1, H2, H4). */
 export function ProductCostingRow({ product, targetMargin, saving, onChange, onOpenBreakdown, onSave }: ProductCostingRowProps) {
+  const costKnown = hasRecordedCost(product.costCop, product.zeroCostConfirmed);
   const margin = calculateProductMargin(product.priceCop, product.costCop);
   const suggestedCop = suggestCommercialPriceCop(product.costCop, targetMargin, SUGGESTED_PRICE_ROUNDING_COP);
   const costId = `cost-${product.id}`;
@@ -26,8 +28,8 @@ export function ProductCostingRow({ product, targetMargin, saving, onChange, onO
       <div className="space-y-1 min-w-0 lg:max-w-xs">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="rounded-md bg-subtle px-2 py-0.5 text-[11px] font-bold text-ink-muted">{product.categoryName}</span>
-          <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${marginHealthClass(margin.health)}`}>
-            {margin.healthLabel}
+          <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${costKnown ? marginHealthClass(margin.health) : 'bg-subtle text-ink-muted'}`}>
+            {costKnown ? margin.healthLabel : 'Revisar costo'}
           </span>
         </div>
         <h3 className="font-display text-lg font-bold text-ink">{product.name}</h3>
@@ -46,9 +48,15 @@ export function ProductCostingRow({ product, targetMargin, saving, onChange, onO
             type="text"
             inputMode="numeric"
             value={formatCop(product.costCop, { withSymbol: false })}
-            onChange={(e) => onChange(product.id, { costCop: parseCopInput(e.target.value) })}
+            onChange={(e) => onChange(product.id, { costCop: parseCopInput(e.target.value), zeroCostConfirmed: false })}
             className="w-full min-h-[42px] rounded-xl border border-line bg-canvas px-3 py-1.5 font-mono-cop text-sm font-bold text-ink"
           />
+          {product.costCop === 0 && (
+            <label className="flex min-h-11 items-center gap-2 text-xs">
+              <input type="checkbox" checked={product.zeroCostConfirmed} onChange={(e) => onChange(product.id, { zeroCostConfirmed: e.target.checked })} />
+              Confirmo que el costo es $0
+            </label>
+          )}
         </div>
         <div>
           <label htmlFor={priceId} className="block text-[11px] font-bold text-ink-muted mb-1">
@@ -66,13 +74,13 @@ export function ProductCostingRow({ product, targetMargin, saving, onChange, onO
         <div className="rounded-xl border border-line bg-canvas p-2.5">
           <span className="block text-[10px] font-bold uppercase text-ink-muted">Ganancia ($)</span>
           <span className={`font-mono-cop text-base font-extrabold ${margin.profitCop >= 0 ? 'text-profit' : 'text-danger'}`}>
-            {formatCop(margin.profitCop)}
+            {costKnown ? formatCop(margin.profitCop) : 'Pendiente'}
           </span>
         </div>
         <div className="rounded-xl border border-line bg-canvas p-2.5">
           <span className="block text-[10px] font-bold uppercase text-ink-muted">Margen (%)</span>
           <span className={`font-mono-cop text-base font-extrabold ${marginHealthTextClass(margin.health)}`}>
-            {margin.marginPercent}%
+            {costKnown ? `${margin.marginPercent}%` : 'Pendiente'}
           </span>
         </div>
       </div>

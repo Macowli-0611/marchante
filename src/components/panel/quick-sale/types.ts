@@ -7,6 +7,7 @@ export interface QuickSaleProduct {
   name: string;
   priceCop: number;
   costCop: number;
+  zeroCostConfirmed: boolean;
   imageUrl: string | null;
   isSoldOut: boolean;
 }
@@ -28,6 +29,8 @@ export interface PendingOrderView {
     quantity: number;
     unitPriceCop: number;
     lineTotalCop: number;
+    unitCostCop: number;
+    zeroCostConfirmed: boolean;
     notes: string;
   }>;
 }
@@ -50,6 +53,7 @@ export interface TodaySaleView {
     quantity: number;
     unitPriceCop: number;
     unitCostCop: number;
+    zeroCostConfirmed: boolean;
     lineTotalCop: number;
     lineProfitCop: number;
   }>;
@@ -69,10 +73,13 @@ export interface QuickSaleLine {
   quantity: number;
   unitPriceCop: number;
   unitCostCop: number;
+  zeroCostConfirmed: boolean;
 }
 
 export interface QuickSaleInitialData {
+  businessId: string;
   todayBogota: string;
+  todaySummary: { count: number; totalSold: number };
   paymentMethods: PaymentMethodConfig[];
   categories: Array<{ id: string; name: string }>;
   products: QuickSaleProduct[];

@@ -1,3 +1,4 @@
+import { missingCostMessage } from '@/modules/shared/cost-coverage';
 import React from 'react';
 import { PlusCircle, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
 import { formatCop } from '@/modules/shared/currency';
@@ -7,6 +8,9 @@ import type { LedgerData } from './types';
 export function LedgerTotals({ totals }: { totals: LedgerData['totals'] }) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+      {totals.missingCostSalesCount > 0 && (
+        <p role="status" className="sm:col-span-2 lg:col-span-4 rounded-xl border border-warning bg-warning-soft p-3 text-sm text-warning">{missingCostMessage(totals.missingCostSalesCount)}</p>
+      )}
       <div className="card-boleto p-4 space-y-1">
         <span className="text-xs font-bold text-ink-muted flex items-center gap-1.5">
           <TrendingUp className="h-4 w-4 text-profit" />
@@ -53,7 +57,7 @@ export function LedgerTotals({ totals }: { totals: LedgerData['totals'] }) {
           {formatCop(totals.netCashBalanceCop)}
         </p>
         <p className="text-[11px] text-ink-muted">
-          Ganancia real: {formatCop(totals.netProfitAfterExpensesCop)} (ventas menos costo de lo vendido y gastos
+          Ganancia estimada con los costos registrados: {formatCop(totals.netProfitAfterExpensesCop)} (ventas menos costo de lo vendido y gastos
           del negocio; las compras de insumos ya van dentro del costo)
         </p>
       </div>

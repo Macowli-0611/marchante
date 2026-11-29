@@ -1,3 +1,5 @@
+import { lineMissingCost } from '@/modules/shared/cost-coverage';
+import { ConfirmActionButton } from '@/components/ui/confirm-action-button';
 import React from 'react';
 import { Check, ShoppingBag, XCircle } from 'lucide-react';
 import { formatCop } from '@/modules/shared/currency';
@@ -65,23 +67,29 @@ export function PendingOrdersTray({ orders, busyOrderId, onConfirm, onCancel }: 
                   ))}
                 </ul>
 
+                {ord.items.some(lineMissingCost) && (
+                  <p className="text-xs text-ink-muted">Hay productos sin costo confirmado en este pedido.</p>
+                )}
                 {ord.notes && <p className="text-xs italic text-warning">Nota: &ldquo;{ord.notes}&rdquo;</p>}
               </div>
 
-              <div className="border-t border-line pt-3 flex items-center justify-between gap-2">
+              <div className="border-t border-line pt-3 flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono-cop text-lg font-extrabold text-ink">{formatCop(ord.totalCop)}</span>
 
                 <div className="flex items-center gap-2">
-                  <button
+                  <ConfirmActionButton
                     type="button"
                     disabled={busy}
-                    onClick={() => onCancel(ord)}
+                    question={`¿Descartar el pedido #${ord.orderCode}?`}
+                    detail={`El pedido de ${ord.customerName} por ${formatCop(ord.totalCop)} saldrá de pendientes sin registrarse como venta.`}
+                    keepLabel="Conservar pedido" confirmLabel="Sí, descartar pedido"
+                    onConfirm={() => onCancel(ord)}
                     title="Descartar pedido"
                     aria-label={`Descartar pedido #${ord.orderCode}`}
                     className="min-h-[42px] px-3 rounded-xl border border-line bg-canvas text-xs font-bold text-danger hover:bg-danger-soft cursor-pointer"
                   >
                     <XCircle className="h-4 w-4" />
-                  </button>
+                  </ConfirmActionButton>
                   <button
                     type="button"
                     disabled={busy}

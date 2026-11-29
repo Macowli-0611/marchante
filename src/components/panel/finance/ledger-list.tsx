@@ -1,3 +1,4 @@
+import { ConfirmActionButton } from '@/components/ui/confirm-action-button';
 import React from 'react';
 import { RotateCcw } from 'lucide-react';
 import { SegmentedControl } from '@/components/ui/segmented-control';
@@ -59,15 +60,18 @@ export function LedgerList({ entries, filter, onFilterChange, loading, onVoid }:
                     {isExpense ? `-${formatCop(entry.amountCop)}` : `+${formatCop(entry.amountCop)}`}
                   </span>
                   {entry.canVoidFromFinance && (
-                    <button
+                    <ConfirmActionButton
                       type="button"
-                      onClick={() => onVoid(entry)}
+                      question={isExpense ? '¿Anular este gasto?' : '¿Anular este ingreso extra?'}
+                      detail={`«${entry.title}» por ${formatCop(entry.amountCop)} dejará de contar en tus movimientos.`}
+                      keepLabel="Conservar movimiento" confirmLabel={isExpense ? 'Sí, anular gasto' : 'Sí, anular ingreso'}
+                      onConfirm={() => onVoid(entry)}
                       aria-label={`Anular movimiento ${entry.title}`}
                       className="min-h-[34px] px-2.5 rounded-lg border border-line bg-canvas text-xs font-bold text-danger hover:bg-danger-soft inline-flex items-center gap-1 cursor-pointer"
                     >
                       <RotateCcw className="h-3 w-3" />
                       Anular
-                    </button>
+                    </ConfirmActionButton>
                   )}
                 </div>
               </div>

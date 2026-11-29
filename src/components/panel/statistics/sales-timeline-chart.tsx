@@ -35,7 +35,7 @@ export function SalesTimelineChart({ stats }: { stats: StatisticsPayload }) {
               contentStyle={{ backgroundColor: COLOR.paper, borderColor: COLOR.ink, borderRadius: '12px', fontSize: '12px' }}
             />
             <Bar dataKey="salesCop" name="Ventas" fill={COLOR.ink} radius={[6, 6, 0, 0]} />
-            <Bar dataKey="grossProfitCop" name="Ganancia productos" fill={COLOR.profit} radius={[6, 6, 0, 0]} />
+            <Bar dataKey="grossProfitCop" name={stats.overview.missingCostSalesCount ? "Ganancia estimada (costos pendientes)" : "Ganancia productos"} fill={COLOR.profit} radius={[6, 6, 0, 0]} />
             <Bar dataKey="expensesCop" name="Gastos" fill={COLOR.brand} radius={[6, 6, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>

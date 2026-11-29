@@ -27,6 +27,8 @@ import {
 
 export function DailySummaryView({ summary }: { summary: DailySummaryData }) {
   const [copiedLink, setCopiedLink] = useState(false);
+  const needsFirstProduct = summary.activeProductsCount === 0 && summary.metrics.salesCount === 0
+    && summary.metrics.expensesCount === 0 && summary.metrics.extraIncomeCop === 0;
 
   async function handleCopyStoreLink() {
     const url = `${window.location.origin}/${summary.business.slug}`;
@@ -56,7 +58,7 @@ export function DailySummaryView({ summary }: { summary: DailySummaryData }) {
             </div>
             <div>
               <p className="font-display text-base sm:text-lg font-bold text-ink">
-                Tienes {summary.pendingOrdersCount} pedido(s) pendiente(s) del catálogo
+                {summary.pendingOrdersCount === 1 ? 'Tienes un pedido pendiente' : `Tienes ${summary.pendingOrdersCount} pedidos pendientes`}
               </p>
               <p className="text-xs text-ink-muted">
                 Confírmalos para que se sumen a las ventas y ganancia de hoy.
@@ -65,10 +67,10 @@ export function DailySummaryView({ summary }: { summary: DailySummaryData }) {
           </div>
 
           <Link
-            href="/panel/vender"
+            href="/panel/vender?vista=pedidos"
             className="min-h-[42px] px-4 inline-flex items-center justify-center gap-2 rounded-xl bg-profit text-xs sm:text-sm font-bold text-paper hover:bg-profit-strong shadow-xs transition-colors shrink-0"
           >
-            Confirmar en 1 toque →
+            Revisar pedidos
           </Link>
         </div>
       )}
@@ -121,7 +123,7 @@ export function DailySummaryView({ summary }: { summary: DailySummaryData }) {
             {summary.narrative.headline}
           </h1>
           <p className="text-sm sm:text-base text-ink-soft leading-relaxed max-w-3xl">
-            {summary.narrative.storyParagraph}
+            {needsFirstProduct ? 'Agrega tu primer producto con su precio. Luego podrás registrar una venta o compartir tu vitrina con un cliente.' : summary.narrative.storyParagraph}
           </p>
           <div className="inline-flex items-center gap-2 text-xs font-semibold text-profit bg-profit-soft/50 px-2.5 py-1 rounded-lg">
             <Sparkles className="h-3.5 w-3.5 text-profit" />
@@ -132,15 +134,15 @@ export function DailySummaryView({ summary }: { summary: DailySummaryData }) {
         {/* Acciones principales de trabajo */}
         <div className="flex flex-wrap items-center gap-2.5 pt-1">
           <Link
-            href="/panel/vender"
+            href={summary.activeProductsCount ? "/panel/vender" : "/panel/catalogo"}
             className="min-h-[44px] px-5 inline-flex items-center gap-2 rounded-xl bg-brand text-sm font-bold text-paper hover:bg-brand-strong transition-all shadow-xs"
           >
             <Zap className="h-4 w-4" />
-            Registrar venta rápida
+            {summary.activeProductsCount ? 'Registrar venta' : 'Ir a productos'}
           </Link>
 
           <Link
-            href="/panel/movimientos"
+            href="/panel/movimientos?nuevo=gasto"
             className="min-h-[44px] px-4 inline-flex items-center gap-2 rounded-xl border border-line bg-canvas text-xs sm:text-sm font-semibold text-ink hover:bg-subtle transition-colors"
           >
             <PlusCircle className="h-4 w-4 text-brand" />
@@ -179,7 +181,7 @@ export function DailySummaryView({ summary }: { summary: DailySummaryData }) {
         {/* 2. Ganancia libre */}
         <div className="card-boleto p-4.5 sm:p-5 flex flex-col justify-between gap-3 bg-profit-soft/30 border-profit/30">
           <span className="text-[11px] font-bold uppercase tracking-wider text-profit flex items-center justify-between">
-            <span>Ganancia libre</span>
+            <span>{summary.metrics.missingCostSalesCount ? 'Ganancia con costos pendientes' : 'Ganancia estimada'}</span>
             <TrendingUp className="h-4 w-4 text-profit" />
           </span>
           <div>
@@ -251,11 +253,11 @@ export function DailySummaryView({ summary }: { summary: DailySummaryData }) {
       </section>
 
       {/* Ventas del día y Atajos rápidos organizados */}
-      <div className="grid lg:grid-cols-12 gap-6">
-        <section className="lg:col-span-7 card-boleto p-5 space-y-3">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <section className="min-w-0 lg:col-span-7 card-boleto p-5 space-y-3">
           <div className="flex items-center justify-between border-b border-line pb-2.5">
             <h2 className="font-display text-base sm:text-lg font-bold text-ink">
-              Ventas registradas hoy ({summary.recentSalesToday.length})
+              Ventas recientes de hoy
             </h2>
             <Link
               href="/panel/vender"
@@ -271,7 +273,7 @@ export function DailySummaryView({ summary }: { summary: DailySummaryData }) {
                 Todavía no hay ventas hoy.
               </p>
               <p className="text-[11px] text-ink-muted">
-                Toca &ldquo;Registrar venta rápida&rdquo; cuando atiendas a tu primer marchante.
+                {summary.activeProductsCount ? 'Toca «Registrar venta» cuando atiendas a tu primer cliente.' : 'Empieza en Productos para dejar listo lo primero que vas a vender.'}
               </p>
             </div>
           ) : (
@@ -279,7 +281,7 @@ export function DailySummaryView({ summary }: { summary: DailySummaryData }) {
               {summary.recentSalesToday.map((s) => (
                 <div
                   key={s.id}
-                  className="py-2.5 flex items-center justify-between gap-3 text-xs"
+                  className="grid grid-cols-1 gap-1 py-2.5 text-xs min-[400px]:grid-cols-[minmax(0,1fr)_auto] min-[400px]:items-center min-[400px]:gap-3"
                 >
                   <div className="min-w-0">
                     <p className="font-semibold text-ink truncate">
@@ -290,12 +292,12 @@ export function DailySummaryView({ summary }: { summary: DailySummaryData }) {
                       {s.customerNameSnapshot ? ` · ${s.customerNameSnapshot}` : ''}
                     </p>
                   </div>
-                  <div className="text-right shrink-0">
+                  <div className="flex flex-wrap items-baseline gap-x-3 min-[400px]:block min-[400px]:text-right">
                     <span className="block font-mono-cop text-sm font-bold text-ink">
                       {formatCop(s.totalCop)}
                     </span>
                     <span className="block font-mono-cop text-[11px] font-semibold text-profit">
-                      +{formatCop(s.grossProfitCop)} libre
+                      {s.missingCost ? 'Margen pendiente' : `${formatCop(s.grossProfitCop)} de margen`}
                     </span>
                   </div>
                 </div>
@@ -304,7 +306,7 @@ export function DailySummaryView({ summary }: { summary: DailySummaryData }) {
           )}
         </section>
 
-        <section className="lg:col-span-5 card-boleto p-5 space-y-3">
+        <section className="min-w-0 lg:col-span-5 card-boleto p-5 space-y-3">
           <div className="flex items-center justify-between border-b border-line pb-2.5">
             <h2 className="font-display text-base sm:text-lg font-bold text-ink">
               Gestión de tu negocio
@@ -313,12 +315,12 @@ export function DailySummaryView({ summary }: { summary: DailySummaryData }) {
           </div>
           <div className="grid grid-cols-2 gap-2">
             {[
-              { href: '/panel/catalogo', label: `Catálogo (${summary.activeProductsCount})`, icon: Package },
+              { href: '/panel/catalogo', label: `Productos (${summary.activeProductsCount})`, icon: Package },
               { href: '/panel/clientes', label: 'Clientes', icon: Users },
-              { href: '/panel/costos', label: 'Costos y margen', icon: Calculator },
-              { href: '/panel/estadisticas', label: 'Estadísticas', icon: BarChart3 },
-              { href: '/panel/diseno', label: 'Diseño vitrina', icon: Palette },
-              { href: '/panel/perfil', label: 'Perfil y horarios', icon: Store },
+              { href: '/panel/costos', label: 'Costos y márgenes', icon: Calculator },
+              { href: '/panel/estadisticas', label: 'Resultados', icon: BarChart3 },
+              { href: '/panel/diseno', label: 'Diseño de la vitrina', icon: Palette },
+              { href: '/panel/perfil', label: 'Datos del negocio', icon: Store },
             ].map((item) => {
               const Icon = item.icon;
               return (

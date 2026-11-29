@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useFilteredList } from '../use-filtered-list';
 import type { Feedback } from '@/components/ui/feedback-banner';
 import type {
   CatalogCategoryItem,
@@ -10,11 +11,20 @@ import type {
   ProductStatusFilter,
 } from './types';
 
-interface RefreshOptions {
-  search?: string;
-  categoryId?: string;
-  status?: ProductStatusFilter;
-  page?: number;
+interface CatalogQuery {
+  search: string;
+  categoryId: string;
+  status: ProductStatusFilter;
+  page: number;
+  pageSize: number;
+}
+
+async function loadProducts(query: CatalogQuery, signal: AbortSignal) {
+  const params = new URLSearchParams({ ...query, page: String(query.page), pageSize: String(query.pageSize) });
+  const res = await fetch(`/api/panel/products?${params}`, { signal, cache: 'no-store' });
+  const data = await res.json();
+  if (!res.ok || !data.ok) throw new Error('No se pudo cargar el catálogo.');
+  return { products: data.items as CatalogProductItem[], pagination: data.pagination as CatalogPagination };
 }
 
 async function sendJson(url: string, method: string, body?: unknown) {
@@ -37,55 +47,26 @@ export function useCatalog(initial: {
   pagination: CatalogPagination;
 }) {
   const [categories, setCategories] = useState(initial.categories);
-  const [products, setProducts] = useState(initial.products);
-  const [pagination, setPagination] = useState(initial.pagination);
-  const [search, setSearch] = useState('');
-  const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
-  const [statusFilter, setStatusFilter] = useState<ProductStatusFilter>('all');
-  const [loadingList, setLoadingList] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const list = useFilteredList<CatalogQuery, { products: CatalogProductItem[]; pagination: CatalogPagination }>(
+    { search: '', categoryId: 'all', status: 'all', page: initial.pagination.page, pageSize: initial.pagination.pageSize },
+    { products: initial.products, pagination: initial.pagination }, loadProducts,
+  );
+  const categoryRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => categoryRequest.current?.abort(), []);
 
-  async function refresh(opts?: RefreshOptions) {
-    setLoadingList(true);
+  async function refreshCategories() {
+    categoryRequest.current?.abort();
+    const controller = new AbortController();
+    categoryRequest.current = controller;
     try {
-      const params = new URLSearchParams({
-        search: opts?.search ?? search,
-        categoryId: opts?.categoryId ?? selectedCategoryId,
-        status: opts?.status ?? statusFilter,
-        page: String(opts?.page ?? pagination.page),
-        pageSize: String(pagination.pageSize),
-      });
-      const [catRes, prodRes] = await Promise.all([
-        fetch('/api/panel/categories'),
-        fetch(`/api/panel/products?${params.toString()}`),
-      ]);
-      const catData = await catRes.json();
-      const prodData = await prodRes.json();
-      if (catRes.ok && catData.ok) setCategories(catData.categories);
-      if (prodRes.ok && prodData.ok) {
-        setProducts(prodData.items);
-        setPagination(prodData.pagination);
-      }
-    } finally {
-      setLoadingList(false);
+      const res = await fetch('/api/panel/categories', { signal: controller.signal, cache: 'no-store' });
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error();
+      if (!controller.signal.aborted) setCategories(data.categories);
+    } catch {
+      if (!controller.signal.aborted) setFeedback({ type: 'error', message: 'No se pudieron actualizar las categorías. Vuelve a cargar la página.' });
     }
-  }
-
-  // ---------------------------------------------------------------- Filtros (B7)
-  function changeSearch(value: string) {
-    setSearch(value);
-    refresh({ search: value, page: 1 });
-  }
-  function changeCategory(categoryId: string) {
-    setSelectedCategoryId(categoryId);
-    refresh({ categoryId, page: 1 });
-  }
-  function changeStatus(status: ProductStatusFilter) {
-    setStatusFilter(status);
-    refresh({ status, page: 1 });
-  }
-  function goToPage(page: number) {
-    refresh({ page });
   }
 
   // ------------------------------------------------------------- Categorías (B1)
@@ -102,7 +83,7 @@ export function useCatalog(initial: {
       return false;
     }
     setFeedback({ type: 'success', message: isCreate ? '¡Categoría creada!' : '¡Categoría renombrada!' });
-    await refresh();
+    await Promise.all([refreshCategories(), list.refresh()]);
     return true;
   }
 
@@ -112,8 +93,10 @@ export function useCatalog(initial: {
     const reordered = [...categories];
     const [moved] = reordered.splice(index, 1);
     reordered.splice(targetIndex, 0, moved!);
+    categoryRequest.current?.abort();
     setCategories(reordered);
-    await sendJson('/api/panel/categories', 'PATCH', { orderedCategoryIds: reordered.map((c) => c.id) });
+    const { ok } = await sendJson('/api/panel/categories', 'PATCH', { orderedCategoryIds: reordered.map((c) => c.id) });
+    if (!ok) await refreshCategories();
   }
 
   async function archiveCategory(cat: CatalogCategoryItem) {
@@ -123,9 +106,8 @@ export function useCatalog(initial: {
       setFeedback({ type: 'error', message: data.error || 'No se pudo eliminar la categoría' });
       return;
     }
-    if (selectedCategoryId === cat.id) setSelectedCategoryId('all');
     setFeedback({ type: 'success', message: `Categoría "${cat.name}" eliminada.` });
-    await refresh({ categoryId: 'all' });
+    await Promise.all([refreshCategories(), list.refresh(current => current.categoryId === cat.id ? { categoryId: 'all', page: 1 } : {})]);
   }
 
   // -------------------------------------------------------------- Productos (B2..B6)
@@ -150,15 +132,20 @@ export function useCatalog(initial: {
         ? `¡"${values.name}" actualizado en tu vitrina!`
         : `¡"${values.name}" publicado en tu catálogo!`,
     });
-    await refresh();
+    await Promise.all([refreshCategories(), list.refresh()]);
     return true;
   }
 
   /** Cambio de 1 toque (B4/B5) con actualización optimista. */
   async function quickToggle(prod: CatalogProductItem, patch: { isHidden?: boolean; isSoldOut?: boolean }) {
-    setProducts((prev) => prev.map((item) => (item.id === prod.id ? { ...item, ...patch } : item)));
-    const { ok } = await sendJson('/api/panel/products', 'PATCH', { productId: prod.id, ...patch });
-    if (!ok) await refresh();
+    list.setData(prev => ({ ...prev, products: prev.products.map(item => item.id === prod.id ? { ...item, ...patch } : item) }));
+    try {
+      const { ok } = await sendJson('/api/panel/products', 'PATCH', { productId: prod.id, ...patch });
+      if (!ok) throw new Error();
+    } catch {
+      setFeedback({ type: 'error', message: 'No se pudo confirmar el cambio de estado.' });
+    }
+    await list.refresh();
   }
 
   async function archiveProduct(prod: CatalogProductItem) {
@@ -172,23 +159,23 @@ export function useCatalog(initial: {
       type: 'success',
       message: `"${prod.name}" fue archivado y retirado de la vitrina (sus ventas históricas se conservan intactas).`,
     });
-    await refresh();
+    await Promise.all([refreshCategories(), list.refresh()]);
   }
 
   return {
     categories,
-    products,
-    pagination,
-    search,
-    selectedCategoryId,
-    statusFilter,
-    loadingList,
+    ...list.data,
+    search: list.query.search,
+    selectedCategoryId: list.query.categoryId,
+    statusFilter: list.query.status,
+    listStatus: list.status,
+    retry: () => list.refresh(),
     feedback,
     clearFeedback: () => setFeedback(null),
-    changeSearch,
-    changeCategory,
-    changeStatus,
-    goToPage,
+    changeSearch: (search: string) => list.refresh({ search, page: 1 }, Boolean(search)),
+    changeCategory: (categoryId: string) => list.refresh({ categoryId, page: 1 }),
+    changeStatus: (status: ProductStatusFilter) => list.refresh({ status, page: 1 }),
+    goToPage: (page: number) => list.refresh({ page }),
     saveCategory,
     moveCategory,
     archiveCategory,

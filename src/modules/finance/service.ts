@@ -1,6 +1,6 @@
-import { and, asc, desc, eq, gte, isNull, lte } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, isNull, lte, exists, getTableColumns } from 'drizzle-orm';
 import { withTenantContext } from '@/db';
-import { expenseCategories, financialMovements, sales } from '@/db/schema';
+import { expenseCategories, financialMovements, saleItems, sales } from '@/db/schema';
 import { getBogotaDateString, resolveBogotaPeriod } from '@/modules/shared/bogota-time';
 import { AppError } from '@/modules/shared/errors';
 
@@ -240,7 +240,14 @@ export async function getFinanceLedger(
       .orderBy(asc(expenseCategories.sortOrder), asc(expenseCategories.name));
 
     const confirmedSales = await tx
-      .select()
+      .select({
+        ...getTableColumns(sales),
+        missingCost: exists(tx.select({ saleId: saleItems.saleId }).from(saleItems).where(and(
+          eq(saleItems.saleId, sales.id),
+          eq(saleItems.unitCostCop, 0),
+          eq(saleItems.zeroCostConfirmed, false),
+        ))),
+      })
       .from(sales)
       .where(
         and(
@@ -344,6 +351,7 @@ export async function getFinanceLedger(
         toYmd: periodInfo.toYmd,
       },
       totals: {
+        missingCostSalesCount: confirmedSales.filter((sale) => sale.missingCost).length,
         salesIncomeCop,
         salesCount: confirmedSales.length,
         salesGrossProfitCop,

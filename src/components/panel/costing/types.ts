@@ -7,6 +7,7 @@ export interface ProductCostingView {
   categoryName: string;
   priceCop: number;
   costCop: number;
+  zeroCostConfirmed: boolean;
   costBreakdown: CostBreakdownItem[];
   profitCop: number;
   marginPercent: number;
@@ -28,4 +29,4 @@ export interface CostingInitialData {
   products: ProductCostingView[];
 }
 
-export type CostingPatch = Partial<{ priceCop: number; costCop: number; costBreakdown: CostBreakdownItem[] }>;
+export type CostingPatch = Partial<{ zeroCostConfirmed: boolean; priceCop: number; costCop: number; costBreakdown: CostBreakdownItem[] }>;

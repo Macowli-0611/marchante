@@ -52,7 +52,7 @@ export function CustomerCard({ customer, onEdit, onHistory }: CustomerCardProps)
           Última compra: <strong>{lastPurchase}</strong>
         </span>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           {waNumber && (
             <a
               href={`https://wa.me/${waNumber}`}
@@ -60,7 +60,7 @@ export function CustomerCard({ customer, onEdit, onHistory }: CustomerCardProps)
               rel="noreferrer"
               title="Escribir por WhatsApp"
               aria-label={`Escribir por WhatsApp a ${customer.name}`}
-              className="min-h-[38px] px-2.5 rounded-xl border border-profit bg-profit-soft font-bold text-profit inline-flex items-center gap-1"
+              className="min-h-11 px-2.5 rounded-xl border border-profit bg-profit-soft font-bold text-profit inline-flex items-center gap-1"
             >
               <MessageCircle className="h-3.5 w-3.5" />
               WhatsApp
@@ -70,7 +70,7 @@ export function CustomerCard({ customer, onEdit, onHistory }: CustomerCardProps)
             type="button"
             onClick={() => onEdit(customer)}
             aria-label={`Editar ficha de ${customer.name}`}
-            className="min-h-[38px] px-2.5 rounded-xl border border-line bg-canvas font-bold text-ink inline-flex items-center gap-1 cursor-pointer"
+            className="min-h-11 px-2.5 rounded-xl border border-line bg-canvas font-bold text-ink inline-flex items-center gap-1 cursor-pointer"
           >
             <Edit3 className="h-3.5 w-3.5" />
             Editar
@@ -79,7 +79,7 @@ export function CustomerCard({ customer, onEdit, onHistory }: CustomerCardProps)
             type="button"
             onClick={() => onHistory(customer)}
             aria-label={`Ver historial de ${customer.name}`}
-            className="min-h-[38px] px-3 rounded-xl border border-ink bg-ink font-bold text-paper inline-flex items-center gap-1 cursor-pointer"
+            className="min-h-11 px-3 rounded-xl border border-ink bg-ink font-bold text-paper inline-flex items-center gap-1 cursor-pointer"
           >
             <ShoppingBag className="h-3.5 w-3.5" />
             Historial

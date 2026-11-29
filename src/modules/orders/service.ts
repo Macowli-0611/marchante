@@ -296,6 +296,7 @@ async function createPublicPendingOrderOnce(rawInput: CreatePublicOrderInput) {
       quantity: number;
       unitPriceCop: number;
       unitCostCop: number;
+      zeroCostConfirmed: boolean;
       lineTotalCop: number;
       notes: string;
     }> = [];
@@ -319,6 +320,7 @@ async function createPublicPendingOrderOnce(rawInput: CreatePublicOrderInput) {
         quantity: item.quantity,
         unitPriceCop: dbProd.priceCop,
         unitCostCop: dbProd.costCop,
+        zeroCostConfirmed: dbProd.zeroCostConfirmed,
         lineTotalCop,
         notes: item.notes || '',
       });

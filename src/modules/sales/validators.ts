@@ -21,6 +21,7 @@ export const quickSaleLineSchema = z.object({
 });
 
 export const recordQuickSaleSchema = z.object({
+  clientSaleId: z.string().uuid().toLowerCase().optional(),
   items: z
     .array(quickSaleLineSchema)
     .min(1, 'Elige al menos un producto para registrar la venta')

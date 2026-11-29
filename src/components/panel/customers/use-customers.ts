@@ -1,49 +1,52 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useFilteredList } from '../use-filtered-list';
 import type { Feedback } from '@/components/ui/feedback-banner';
 import type { CustomerDetail, CustomerFormValues, CustomerSort, CustomerSummaryItem } from './types';
 
-/** Cuaderno de clientes (F1..F4): búsqueda, orden, alta/edición e historial. */
+type CustomerQuery = { search: string; sortBy: CustomerSort };
+
+async function loadCustomers(query: CustomerQuery, signal: AbortSignal): Promise<CustomerSummaryItem[]> {
+  const params = new URLSearchParams(query);
+  const res = await fetch(`/api/panel/customers?${params}`, { signal, cache: 'no-store' });
+  const data = await res.json();
+  if (!res.ok || !data.ok) throw new Error('No se pudieron cargar los clientes.');
+  return data.customers;
+}
+
 export function useCustomers(initialCustomers: CustomerSummaryItem[]) {
-  const [customers, setCustomers] = useState(initialCustomers);
-  const [search, setSearch] = useState('');
-  const [sortBy, setSortBy] = useState<CustomerSort>('top_spent');
-  const [loading, setLoading] = useState(false);
+  const list = useFilteredList<CustomerQuery, CustomerSummaryItem[]>({ search: '', sortBy: 'top_spent' }, initialCustomers, loadCustomers);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [detail, setDetail] = useState<CustomerDetail | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
 
-  async function refresh(opts?: { search?: string; sortBy?: CustomerSort }) {
-    setLoading(true);
-    try {
-      const params = new URLSearchParams({ search: opts?.search ?? search, sortBy: opts?.sortBy ?? sortBy });
-      const res = await fetch(`/api/panel/customers?${params.toString()}`);
-      const data = await res.json();
-      if (res.ok && data.ok) setCustomers(data.customers);
-    } finally {
-      setLoading(false);
-    }
-  }
+  const historyRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => historyRequest.current?.abort(), []);
 
-  function changeSearch(value: string) {
-    setSearch(value);
-    refresh({ search: value });
-  }
-
-  function changeSort(value: CustomerSort) {
-    setSortBy(value);
-    refresh({ sortBy: value });
+  function closeHistory() {
+    historyRequest.current?.abort();
+    setDetail(null);
+    setLoadingDetail(false);
   }
 
   async function openHistory(customer: Pick<CustomerSummaryItem, 'id'>) {
+    historyRequest.current?.abort();
+    const controller = new AbortController();
+    historyRequest.current = controller;
     setLoadingDetail(true);
     try {
-      const res = await fetch(`/api/panel/customers?id=${customer.id}`);
+      const res = await fetch(`/api/panel/customers?id=${customer.id}`, { signal: controller.signal, cache: 'no-store' });
       const data = await res.json();
-      if (res.ok && data.ok) setDetail({ customer: data.customer, purchases: data.purchases });
+      if (!res.ok || !data.ok) throw new Error();
+      if (!controller.signal.aborted) setDetail({ customer: data.customer, purchases: data.purchases });
+    } catch {
+      if (!controller.signal.aborted) {
+        setDetail(null);
+        setFeedback({ type: 'error', message: 'No se pudo cargar el historial. Intenta abrirlo de nuevo.' });
+      }
     } finally {
-      setLoadingDetail(false);
+      if (!controller.signal.aborted) setLoadingDetail(false);
     }
   }
 
@@ -64,23 +67,24 @@ export function useCustomers(initialCustomers: CustomerSummaryItem[]) {
       type: 'success',
       message: isEdit ? `Ficha de "${values.name}" actualizada.` : `¡Cliente "${values.name}" agregado a tu cuaderno!`,
     });
-    await refresh();
+    await list.refresh();
     if (detail && detail.customer.id === customerId) await openHistory(data.customer);
     return true;
   }
 
   return {
-    customers,
-    search,
-    sortBy,
-    loading,
+    customers: list.data,
+    search: list.query.search,
+    sortBy: list.query.sortBy,
+    listStatus: list.status,
+    retry: () => list.refresh(),
     feedback,
     detail,
     loadingDetail,
-    changeSearch,
-    changeSort,
+    changeSearch: (search: string) => list.refresh({ search }, Boolean(search)),
+    changeSort: (sortBy: CustomerSort) => list.refresh({ sortBy }),
     openHistory,
-    closeHistory: () => setDetail(null),
+    closeHistory,
     saveCustomer,
   };
 }

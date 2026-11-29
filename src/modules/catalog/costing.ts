@@ -1,3 +1,4 @@
+import { hasRecordedCost } from '@/modules/shared/cost-coverage';
 import { z } from 'zod';
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import { withTenantContext } from '@/db';
@@ -24,6 +25,7 @@ export const costBreakdownItemSchema = z.object({
 
 export const updateProductCostingSchema = z.object({
   productId: z.string().uuid('Producto inválido'),
+  zeroCostConfirmed: z.boolean().optional(),
   priceCop: z
     .number()
     .int('El precio de venta debe ser un entero en pesos COP')
@@ -68,6 +70,7 @@ export async function updateProductCosting(
       .set({
         priceCop: input.priceCop,
         costCop: effectiveCostCop,
+        zeroCostConfirmed: effectiveCostCop === 0 ? input.zeroCostConfirmed : false,
         costBreakdown: input.costBreakdown,
         updatedAt: new Date(),
       })
@@ -131,6 +134,7 @@ export async function listProductsWithCostingSummary(
         categoryName: catNameById.get(prod.categoryId) || 'General',
         priceCop: prod.priceCop,
         costCop: prod.costCop,
+        zeroCostConfirmed: prod.zeroCostConfirmed,
         costBreakdown: prod.costBreakdown || [],
         profitCop: margin.profitCop,
         marginPercent: margin.marginPercent,
@@ -140,7 +144,7 @@ export async function listProductsWithCostingSummary(
       };
     });
 
-    const withCost = enriched.filter((p) => p.costCop > 0);
+    const withCost = enriched.filter((p) => hasRecordedCost(p.costCop, p.zeroCostConfirmed));
     const averageMarginPercent =
       withCost.length > 0
         ? Math.round(
@@ -153,12 +157,12 @@ export async function listProductsWithCostingSummary(
       summary: {
         totalProducts: enriched.length,
         averageMarginPercent,
-        healthyCount: enriched.filter((p) => p.health === 'healthy' && p.costCop > 0).length,
+        healthyCount: enriched.filter((p) => p.health === 'healthy' && hasRecordedCost(p.costCop, p.zeroCostConfirmed)).length,
         tightOrLowCount: enriched.filter(
-          (p) => (p.health === 'tight' || p.health === 'low') && p.costCop > 0,
+          (p) => (p.health === 'tight' || p.health === 'low') && hasRecordedCost(p.costCop, p.zeroCostConfirmed),
         ).length,
         lossCount: enriched.filter((p) => p.health === 'loss').length,
-        missingCostCount: enriched.filter((p) => p.costCop === 0).length,
+        missingCostCount: enriched.filter((p) => !hasRecordedCost(p.costCop, p.zeroCostConfirmed)).length,
       },
       products: enriched,
     };
