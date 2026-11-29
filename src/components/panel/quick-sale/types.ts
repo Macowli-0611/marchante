@@ -73,6 +73,7 @@ export interface QuickSaleLine {
 
 export interface QuickSaleInitialData {
   todayBogota: string;
+  todaySummary: { count: number; totalSold: number };
   paymentMethods: PaymentMethodConfig[];
   categories: Array<{ id: string; name: string }>;
   products: QuickSaleProduct[];

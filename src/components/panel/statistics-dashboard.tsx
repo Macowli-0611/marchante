@@ -22,7 +22,7 @@ export function StatisticsDashboard({ initialStats }: { initialStats: Statistics
           <span className="text-[11px] font-bold uppercase tracking-wider text-brand">
             America/Bogota · {stats.period.fromYmd} a {stats.period.toYmd}
           </span>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink">Estadísticas de tu negocio</h1>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink">Resultados del negocio</h1>
           <p className="text-sm text-ink-muted mt-0.5">Frases claras y gráficas para entender cómo evoluciona tu tienda.</p>
         </div>
         <PeriodSelector

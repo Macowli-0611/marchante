@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import type { PaymentMethodCode } from '@/db/schema';
 import { formatCop } from '@/modules/shared/currency';
 import { triggerSaleFeedback } from './sale-feedback';
@@ -62,24 +62,24 @@ export function useQuickSale(initialData: QuickSaleInitialData) {
     return { totalCop, totalCostCop, grossProfitCop: totalCop - totalCostCop, totalUnits };
   }, [lines]);
 
-  const todaySummary = useMemo(() => {
-    const active = todaySales.filter((s) => !s.voidedAt);
-    return {
-      count: active.length,
-      totalSold: active.reduce((sum, s) => sum + s.totalCop, 0),
-      totalProfit: active.reduce((sum, s) => sum + s.grossProfitCop, 0),
-    };
-  }, [todaySales]);
+  const [todaySummary, setTodaySummary] = useState(initialData.todaySummary);
 
-  async function refreshWorkspace() {
-    const res = await fetch('/api/panel/sales');
-    const data = await res.json();
-    if (res.ok && data.ok) {
-      setPendingOrders(data.pendingOrders as PendingOrderView[]);
-      setTodaySales(data.todaySales as TodaySaleView[]);
+  const refreshVersion = useRef(0);
+  const refreshWorkspace = useCallback(async () => {
+    const version = ++refreshVersion.current;
+    try {
+      const res = await fetch('/api/panel/sales', { cache: 'no-store' });
+      const data = await res.json();
+      if (version !== refreshVersion.current) return;
+      if (!res.ok || !data.ok) throw new Error();
+      setPendingOrders(data.pendingOrders);
+      setTodaySales(data.todaySales);
+      setTodaySummary(data.todaySummary);
       setCustomers(data.customers);
+    } catch {
+      if (version === refreshVersion.current) setErrorMsg('No se pudo actualizar el mostrador. Vuelve a cargarlo para ver los últimos movimientos.');
     }
-  }
+  }, []);
 
   // ------------------------------------------------------------ Tiquete (E2)
   function addProduct(prod: QuickSaleProduct) {
@@ -130,7 +130,7 @@ export function useQuickSale(initialData: QuickSaleInitialData) {
       triggerSaleFeedback(soundEnabled);
       setStampBanner({
         title: `¡Venta #${data.sale.saleCode} anotada! +${formatCop(data.sale.totalCop)}`,
-        subtitle: `Ganancia libre de esta venta: ${formatCop(data.sale.grossProfitCop)}`,
+        subtitle: `Margen bruto estimado: ${formatCop(data.sale.grossProfitCop)}`,
       });
       setLines([]);
       setSelectedCustomerId('');
@@ -138,6 +138,7 @@ export function useQuickSale(initialData: QuickSaleInitialData) {
       setNewCustomerPhone('');
       setShowNewCustomerFields(false);
       setSaleNotes('');
+      setCashTenderedCop(0);
       await refreshWorkspace();
     } catch {
       setErrorMsg('Error de conexión al guardar la venta.');
@@ -232,6 +233,7 @@ export function useQuickSale(initialData: QuickSaleInitialData) {
       submit: recordSale,
     },
     addProduct,
+    refreshWorkspace,
     soundEnabled,
     toggleSound: () => setSoundEnabled((s) => !s),
     busyOrderId,

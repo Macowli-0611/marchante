@@ -70,10 +70,9 @@ export function CustomersManager({ initialCustomers }: { initialCustomers: Custo
           <div className="mx-auto h-12 w-12 rounded-2xl bg-brand-soft border border-brand/30 flex items-center justify-center text-brand">
             <Users className="h-6 w-6" />
           </div>
-          <h2 className="font-display text-xl font-bold text-ink">Aún no hay clientes registrados</h2>
+          <h2 className="font-display text-xl font-bold text-ink">{book.search.trim() ? 'No encontramos clientes con esa búsqueda' : 'Aún no hay clientes registrados'}</h2>
           <p className="text-sm text-ink-muted max-w-md mx-auto">
-            Cuando alguien haga un pedido desde tu vitrina pública o lo anotes aquí, aparecerá su ficha con todo lo
-            que ha comprado.
+            {book.search.trim() ? 'Prueba con otro nombre o número de celular.' : 'Cuando alguien haga un pedido o lo anotes aquí, verás su ficha y sus compras.'}
           </p>
         </div>
       ) : (

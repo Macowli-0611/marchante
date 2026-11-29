@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Download, MinusCircle, PlusCircle } from 'lucide-react';
 import { FeedbackBanner } from '@/components/ui/feedback-banner';
 import { PeriodSelector } from '@/components/ui/period-selector';
@@ -14,7 +15,16 @@ import { useFinanceLedger } from './finance/use-finance-ledger';
 /** Gastos e ingresos (/panel/movimientos). Las piezas viven en `./finance/`. */
 export function FinanceMovementsManager({ initialData }: { initialData: LedgerData }) {
   const finance = useFinanceLedger(initialData);
-  const [dialogKind, setDialogKind] = useState<MovementKind | null>(null);
+  const search = useSearchParams();
+  const action = search.get('nuevo');
+  const dialogKind = action === 'gasto' ? 'EXPENSE' : action === 'ingreso' ? 'EXTRA_INCOME' : null;
+
+  function setDialogKind(kind: MovementKind | null) {
+    const url = new URL(window.location.href);
+    if (kind) url.searchParams.set('nuevo', kind === 'EXPENSE' ? 'gasto' : 'ingreso');
+    else url.searchParams.delete('nuevo');
+    window.history.replaceState(null, '', url);
+  }
   const { ledger } = finance;
 
   return (

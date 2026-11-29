@@ -12,6 +12,7 @@ import { createPublicPendingOrder } from '@/modules/orders/service';
 import { getOrderIdByCode } from './helpers';
 import {
   confirmPendingOrderOneTap,
+  getQuickSaleWorkspaceData,
   recordQuickSale,
   voidSale,
 } from '@/modules/sales/service';
@@ -148,5 +149,29 @@ describe('Sección E — Venta Rápida, Confirmación 1-Toque y Snapshot Histór
       expect(cust?.totalSpentCop).toBe(0);
       expect(cust?.purchasesCount).toBe(0);
     });
+  });
+
+  it('incluye todo el día en Vendido hoy y excluye las ventas anuladas fuera y dentro de la lista reciente', async () => {
+    const seller = await registerSeller({
+      ownerName: 'Ana Pruebas', businessName: 'Tienda del día', slug: 'tienda-total-dia', category: 'artesanias',
+      email: 'total-dia@example.com', password: 'password123', whatsappPhone: '3000000000',
+    });
+    const [category] = await listCategories(seller.businessId);
+    const product = await createProduct(seller.businessId, {
+      categoryId: category.id, name: 'Bolsa', priceCop: 10000, costCop: 4000,
+    });
+    const ids: string[] = [];
+    for (let i = 0; i < 22; i++) {
+      const { sale } = await recordQuickSale(seller.businessId, {
+        paymentMethod: 'cash', items: [{ productId: product.id, quantity: 1 }],
+      });
+      ids.push(sale.id);
+    }
+    await voidSale(seller.businessId, { saleId: ids[0], reason: 'Corrección' });
+    const workspace = await getQuickSaleWorkspaceData(seller.businessId);
+    expect(workspace.todaySales).toHaveLength(20);
+    expect(workspace.todaySummary).toEqual({ count: 21, totalSold: 210000 });
+    await voidSale(seller.businessId, { saleId: ids[21], reason: 'Corrección' });
+    expect((await getQuickSaleWorkspaceData(seller.businessId)).todaySummary).toEqual({ count: 20, totalSold: 200000 });
   });
 });

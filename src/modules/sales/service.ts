@@ -534,10 +534,19 @@ export async function getQuickSaleWorkspaceData(businessId: string) {
             .where(inArray(orderItems.orderId, pendingOrderIds))
         : [];
 
+    const today = and(eq(sales.businessId, businessId), eq(sales.businessDate, todayBogota));
+    const [todaySummary] = await tx
+      .select({
+        count: sql`count(*)`.mapWith(Number),
+        totalSold: sql`coalesce(sum(${sales.totalCop}), 0)`.mapWith(Number),
+      })
+      .from(sales)
+      .where(and(today, isNull(sales.voidedAt)));
+
     const todaySalesList = await tx
       .select()
       .from(sales)
-      .where(and(eq(sales.businessId, businessId), eq(sales.businessDate, todayBogota)))
+      .where(today)
       .orderBy(desc(sales.soldAt))
       .limit(20);
 
@@ -561,6 +570,7 @@ export async function getQuickSaleWorkspaceData(businessId: string) {
 
     return {
       todayBogota,
+      todaySummary,
       paymentMethods: business?.paymentMethods.filter((pm) => pm.enabled) || [],
       categories: activeCategories,
       products: activeProducts.map((p) => ({

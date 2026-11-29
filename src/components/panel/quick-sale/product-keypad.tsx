@@ -9,11 +9,12 @@ interface ProductKeypadProps {
   products: QuickSaleProduct[];
   categories: Array<{ id: string; name: string }>;
   lines: QuickSaleLine[];
+  totalCop: number;
   onTap: (product: QuickSaleProduct) => void;
 }
 
 /** Teclado táctil de productos: cada toque suma una unidad al tiquete (E2). */
-export function ProductKeypad({ products, categories, lines, onTap }: ProductKeypadProps) {
+export function ProductKeypad({ products, categories, lines, totalCop, onTap }: ProductKeypadProps) {
   const [search, setSearch] = useState('');
   const [categoryId, setCategoryId] = useState('all');
 
@@ -88,6 +89,12 @@ export function ProductKeypad({ products, categories, lines, onTap }: ProductKey
           );
         })}
       </div>
+      {filtered.length === 0 && <p className="card-boleto p-4 text-sm text-ink-muted">No hay productos que coincidan. Cambia la búsqueda o la categoría.</p>}
+      {lines.length > 0 && (
+        <a href="#tiquete" className="lg:hidden sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-10 block rounded-xl bg-ink px-4 py-3 text-center text-sm font-bold text-paper shadow-md">
+          Ver cobro · {formatCop(totalCop)}
+        </a>
+      )}
     </section>
   );
 }

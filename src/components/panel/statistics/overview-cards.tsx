@@ -20,7 +20,7 @@ export function OverviewCards({ stats }: { stats: StatisticsPayload }) {
       </div>
 
       <div className="card-boleto p-4 space-y-1 bg-profit-soft/40 border-profit">
-        <span className="text-xs font-bold text-profit-strong">Ganancia libre (tras costos y gastos)</span>
+        <span className="text-xs font-bold text-profit-strong">Ganancia estimada (con los costos registrados)</span>
         <p
           className={`font-mono-cop text-2xl sm:text-3xl font-extrabold ${
             overview.netProfitCop >= 0 ? 'text-profit' : 'text-danger'

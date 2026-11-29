@@ -1,6 +1,8 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { AlertCircle, CheckCircle2, Volume2, VolumeX } from 'lucide-react';
 import { formatCop } from '@/modules/shared/currency';
 import { PendingOrdersTray } from './quick-sale/pending-orders-tray';
@@ -20,6 +22,25 @@ export type {
 /** Venta rápida y pedidos de WhatsApp (/panel/vender). Las piezas viven en `./quick-sale/`. */
 export function QuickSaleTerminal({ initialData }: { initialData: QuickSaleInitialData }) {
   const sale = useQuickSale(initialData);
+  const search = useSearchParams();
+  const ordersView = search.get('vista') === 'pedidos';
+
+  const refreshWorkspace = sale.refreshWorkspace;
+  useEffect(() => {
+    if (!ordersView) return;
+    void refreshWorkspace();
+    const onFocus = () => { void refreshWorkspace(); };
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [ordersView, refreshWorkspace]);
+
+  function showOrders(next: boolean) {
+    if (next === ordersView) return;
+    const url = new URL(window.location.href);
+    if (next) url.searchParams.set('vista', 'pedidos');
+    else url.searchParams.delete('vista');
+    window.history.pushState(null, '', url);
+  }
 
   return (
     <div className="space-y-6 pb-24">
@@ -28,7 +49,7 @@ export function QuickSaleTerminal({ initialData }: { initialData: QuickSaleIniti
           <span className="text-[11px] font-bold uppercase tracking-wider text-brand">
             Terminal de cobro · {initialData.todayBogota}
           </span>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink">Venta rápida y pedidos</h1>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink">Vender</h1>
         </div>
 
         <div className="flex items-center gap-2.5">
@@ -95,24 +116,40 @@ export function QuickSaleTerminal({ initialData }: { initialData: QuickSaleIniti
         </div>
       )}
 
-      <PendingOrdersTray
-        orders={sale.pendingOrders}
-        busyOrderId={sale.busyOrderId}
-        onConfirm={sale.confirmOrder}
-        onCancel={sale.cancelOrder}
-      />
-
-      <div className="grid lg:grid-cols-12 gap-6 items-start">
-        <ProductKeypad
-          products={initialData.products}
-          categories={initialData.categories}
-          lines={sale.ticket.lines}
-          onTap={sale.addProduct}
-        />
-        <SaleTicket ticket={sale.ticket} paymentMethods={initialData.paymentMethods} customers={sale.customers} />
+      <div role="group" aria-label="Modo de venta" className="flex gap-1 rounded-xl border border-line bg-paper p-1">
+        <button type="button" aria-pressed={!ordersView} onClick={() => showOrders(false)}
+          className="flex-1 min-h-11 rounded-lg text-sm font-bold text-ink-muted aria-pressed:bg-ink aria-pressed:text-paper">Nueva venta</button>
+        <button type="button" aria-pressed={ordersView} onClick={() => showOrders(true)}
+          className="flex-1 min-h-11 rounded-lg text-sm font-bold text-ink-muted aria-pressed:bg-ink aria-pressed:text-paper">
+          Pedidos pendientes ({sale.pendingOrders.length}{sale.pendingOrders.length === 100 ? '+' : ''})
+        </button>
       </div>
 
-      <TodaySalesList todayBogota={initialData.todayBogota} sales={sale.todaySales} onVoid={sale.voidSale} />
+      {ordersView ? (
+        sale.pendingOrders.length > 0 ? (
+          <PendingOrdersTray orders={sale.pendingOrders} busyOrderId={sale.busyOrderId}
+            onConfirm={sale.confirmOrder} onCancel={sale.cancelOrder} />
+        ) : (
+          <p className="card-boleto p-6 text-sm text-ink-muted">Estás al día. Los pedidos de tu vitrina aparecerán aquí para que los confirmes.</p>
+        )
+      ) : (
+        <>
+          {initialData.products.length ? (
+            <div className="grid lg:grid-cols-12 gap-6 items-start">
+              <ProductKeypad products={initialData.products} categories={initialData.categories}
+                lines={sale.ticket.lines} totalCop={sale.ticket.totals.totalCop} onTap={sale.addProduct} />
+              <SaleTicket ticket={sale.ticket} paymentMethods={initialData.paymentMethods} customers={sale.customers} />
+            </div>
+          ) : (
+            <div className="card-boleto p-6 space-y-3">
+              <h2 className="font-display text-xl font-bold">Prepara tu primera venta</h2>
+              <p className="text-sm text-ink-muted">Agrega un producto con su precio para cobrarlo desde aquí.</p>
+              <Link href="/panel/catalogo" className="inline-flex min-h-11 items-center rounded-xl bg-brand px-4 text-sm font-bold text-paper">Ir a productos</Link>
+            </div>
+          )}
+          <TodaySalesList todayBogota={initialData.todayBogota} sales={sale.todaySales} onVoid={sale.voidSale} />
+        </>
+      )}
     </div>
   );
 }

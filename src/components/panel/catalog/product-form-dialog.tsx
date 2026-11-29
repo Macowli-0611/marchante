@@ -22,6 +22,7 @@ const LABEL = 'block text-sm font-semibold text-ink mb-1';
 export function ProductFormDialog({ productId, initialValues, categories, onClose, onSave }: ProductFormDialogProps) {
   const [values, setValues] = useState<ProductFormValues>(initialValues);
   const [saving, setSaving] = useState(false);
+  const [priceText, setPriceText] = useState(productId ? formatCop(initialValues.priceCop, { withSymbol: false }) : '');
   const margin = useMemo(
     () => calculateProductMargin(values.priceCop, values.costCop),
     [values.priceCop, values.costCop],
@@ -103,8 +104,14 @@ export function ProductFormDialog({ productId, initialValues, categories, onClos
                 type="text"
                 inputMode="numeric"
                 required
-                value={formatCop(values.priceCop, { withSymbol: false })}
-                onChange={(e) => set('priceCop', parseCopInput(e.target.value))}
+                placeholder="Ej. 15.000"
+                value={priceText}
+                onChange={(e) => {
+                  const digits = e.target.value.replace(/[^0-9]/g, '');
+                  const price = parseCopInput(digits);
+                  setPriceText(digits ? formatCop(price, { withSymbol: false }) : '');
+                  set('priceCop', price);
+                }}
                 className="w-full min-h-[44px] rounded-xl border border-ink bg-paper px-3.5 py-2 text-base font-mono-cop font-extrabold text-ink"
               />
               <p className="mt-1 text-xs text-ink-muted">
@@ -125,7 +132,9 @@ export function ProductFormDialog({ productId, initialValues, categories, onClos
                 className="w-full min-h-[44px] rounded-xl border border-line bg-paper px-3.5 py-2 text-base font-mono-cop font-bold text-ink"
               />
               <p className="mt-1 text-xs font-semibold text-profit">
-                Te ganas {formatCop(margin.profitCop)} ({margin.marginPercent}%)
+                {values.costCop > 0 && priceText
+                  ? `Margen bruto: ${formatCop(margin.profitCop)} (${margin.marginPercent}%)`
+                  : 'Completa el precio y el costo para ver el margen estimado.'}
               </p>
             </div>
           </div>

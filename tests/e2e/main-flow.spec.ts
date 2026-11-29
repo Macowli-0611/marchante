@@ -54,6 +54,7 @@ test.describe('Flujo E2E Principal de Marchante', () => {
 
     // 4. Volver al panel (/panel/vender) y confirmar el pedido pendiente con UN SOLO TOQUE
     await page.goto('/panel/vender');
+    await page.getByRole('button', { name: /Pedidos pendientes/ }).click();
     await expect(page.locator('text=#M-101').first()).toBeVisible();
     await expect(page.locator('text=Carlos Comprador E2E').first()).toBeVisible();
     await page.click('button:has-text("Confirmar venta")');

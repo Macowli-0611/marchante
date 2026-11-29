@@ -53,7 +53,7 @@ export function LedgerTotals({ totals }: { totals: LedgerData['totals'] }) {
           {formatCop(totals.netCashBalanceCop)}
         </p>
         <p className="text-[11px] text-ink-muted">
-          Ganancia real: {formatCop(totals.netProfitAfterExpensesCop)} (ventas menos costo de lo vendido y gastos
+          Ganancia estimada con los costos registrados: {formatCop(totals.netProfitAfterExpensesCop)} (ventas menos costo de lo vendido y gastos
           del negocio; las compras de insumos ya van dentro del costo)
         </p>
       </div>

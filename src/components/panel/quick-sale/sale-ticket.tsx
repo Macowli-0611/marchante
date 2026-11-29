@@ -25,7 +25,7 @@ export function SaleTicket({ ticket, paymentMethods, customers }: SaleTicketProp
   const methods = paymentMethods.length > 0 ? paymentMethods : FALLBACK_METHODS;
 
   return (
-    <section className="lg:col-span-5 lg:sticky lg:top-24">
+    <section id="tiquete" className="scroll-mt-24 lg:col-span-5 lg:sticky lg:top-24">
       <form onSubmit={ticket.submit} className="card-boleto-strong p-5 space-y-4">
         <div className="flex items-center justify-between border-b border-dashed border-line pb-3">
           <h2 className="font-display text-xl font-bold text-ink flex items-center gap-2">

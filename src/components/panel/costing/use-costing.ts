@@ -83,7 +83,9 @@ export function useCosting(initialData: CostingInitialData) {
       });
       setFeedback({
         type: 'success',
-        message: `Costos de "${prod.name}" guardados: ganas ${formatCop(data.margin.profitCop)} (${data.margin.marginPercent}%).`,
+        message: data.product.costCop > 0
+          ? `Costos de "${prod.name}" guardados. Margen bruto: ${formatCop(data.margin.profitCop)} (${data.margin.marginPercent}%).`
+          : `Guardamos "${prod.name}". Revisa su costo para calcular el margen.`,
       });
     } finally {
       setSavingId(null);

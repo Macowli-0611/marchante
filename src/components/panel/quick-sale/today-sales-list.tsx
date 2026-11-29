@@ -15,7 +15,7 @@ interface TodaySalesListProps {
 export function TodaySalesList({ todayBogota, sales, onVoid }: TodaySalesListProps) {
   return (
     <section className="card-boleto p-5 space-y-3">
-      <h2 className="font-display text-lg font-bold text-ink">Ventas registradas hoy ({todayBogota})</h2>
+      <h2 className="font-display text-lg font-bold text-ink">Ventas recientes de hoy ({todayBogota})</h2>
 
       {sales.length === 0 ? (
         <p className="text-xs text-ink-muted">

@@ -26,8 +26,8 @@ export function ProductCostingRow({ product, targetMargin, saving, onChange, onO
       <div className="space-y-1 min-w-0 lg:max-w-xs">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="rounded-md bg-subtle px-2 py-0.5 text-[11px] font-bold text-ink-muted">{product.categoryName}</span>
-          <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${marginHealthClass(margin.health)}`}>
-            {margin.healthLabel}
+          <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${product.costCop > 0 ? marginHealthClass(margin.health) : 'bg-subtle text-ink-muted'}`}>
+            {product.costCop > 0 ? margin.healthLabel : 'Revisar costo'}
           </span>
         </div>
         <h3 className="font-display text-lg font-bold text-ink">{product.name}</h3>
@@ -66,13 +66,13 @@ export function ProductCostingRow({ product, targetMargin, saving, onChange, onO
         <div className="rounded-xl border border-line bg-canvas p-2.5">
           <span className="block text-[10px] font-bold uppercase text-ink-muted">Ganancia ($)</span>
           <span className={`font-mono-cop text-base font-extrabold ${margin.profitCop >= 0 ? 'text-profit' : 'text-danger'}`}>
-            {formatCop(margin.profitCop)}
+            {product.costCop > 0 ? formatCop(margin.profitCop) : 'Pendiente'}
           </span>
         </div>
         <div className="rounded-xl border border-line bg-canvas p-2.5">
           <span className="block text-[10px] font-bold uppercase text-ink-muted">Margen (%)</span>
           <span className={`font-mono-cop text-base font-extrabold ${marginHealthTextClass(margin.health)}`}>
-            {margin.marginPercent}%
+            {product.costCop > 0 ? `${margin.marginPercent}%` : 'Pendiente'}
           </span>
         </div>
       </div>
