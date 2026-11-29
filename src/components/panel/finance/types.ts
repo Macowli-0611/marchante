@@ -31,6 +31,7 @@ export type MovementKind = 'EXPENSE' | 'EXTRA_INCOME';
 export interface LedgerData {
   period: { preset: PeriodPreset; label: string; fromYmd: string; toYmd: string };
   totals: {
+    missingCostSalesCount: number;
     salesIncomeCop: number;
     salesCount: number;
     salesGrossProfitCop: number;

@@ -9,6 +9,7 @@ export interface StatisticsPayload {
     toYmd: string;
   };
   overview: {
+    missingCostSalesCount: number;
     salesCop: number;
     prevSalesCop: number;
     salesChangePercent: number | null;
@@ -37,6 +38,7 @@ export interface StatisticsPayload {
   topProducts: Array<{
     productId: string | null;
     productName: string;
+    missingCost: boolean;
     categoryName: string;
     unitsSold: number;
     revenueCop: number;

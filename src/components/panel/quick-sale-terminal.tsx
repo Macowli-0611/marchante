@@ -134,7 +134,17 @@ export function QuickSaleTerminal({ initialData }: { initialData: QuickSaleIniti
         )
       ) : (
         <>
-          {initialData.products.length ? (
+          {sale.ticket.pendingSale ? (
+            <section className="card-boleto p-5 space-y-3" aria-label="Cobro por confirmar">
+              <h2 className="font-display text-xl font-bold">Cobro por confirmar</h2>
+              <p className="text-sm text-ink-muted">Total del tiquete guardado: <strong>{formatCop(sale.ticket.pendingSale.items.reduce((total, line) => total + line.quantity * line.unitPriceCop, 0))}</strong>.</p>
+              <p className="text-sm">Al comprobarlo, Marchante recupera la venta si ya quedó registrada o la registra una sola vez.</p>
+              <button type="button" disabled={sale.ticket.submitting} onClick={sale.ticket.retry}
+                className="min-h-11 rounded-xl bg-brand px-4 text-sm font-bold text-paper disabled:opacity-60">
+                {sale.ticket.submitting ? 'Comprobando…' : 'Comprobar cobro'}
+              </button>
+            </section>
+          ) : initialData.products.length ? (
             <div className="grid lg:grid-cols-12 gap-6 items-start">
               <ProductKeypad products={initialData.products} categories={initialData.categories}
                 lines={sale.ticket.lines} totalCop={sale.ticket.totals.totalCop} onTap={sale.addProduct} />

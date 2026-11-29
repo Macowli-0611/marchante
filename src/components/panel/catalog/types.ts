@@ -14,6 +14,7 @@ export interface CatalogProductItem {
   imageUrl: string | null;
   priceCop: number;
   costCop: number;
+  zeroCostConfirmed: boolean;
   isHidden: boolean;
   isSoldOut: boolean;
   sortOrder: number;
@@ -35,6 +36,7 @@ export interface ProductFormValues {
   description: string;
   priceCop: number;
   costCop: number;
+  zeroCostConfirmed: boolean;
   imageUrl: string | null;
   isHidden: boolean;
   isSoldOut: boolean;

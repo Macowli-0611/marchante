@@ -57,7 +57,9 @@ export function StatisticsDashboard({ initialStats }: { initialStats: Statistics
                 }
                 value={
                   <span className="font-mono-cop font-extrabold text-ink">
-                    {formatCop(prod.revenueCop)} <span className="text-profit">(+{formatCop(prod.profitCop)})</span>
+                    {formatCop(prod.revenueCop)} <span className={prod.missingCost ? 'text-ink-muted' : 'text-profit'}>
+                      {prod.missingCost ? 'Margen pendiente' : `(${formatCop(prod.profitCop)} de margen)`}
+                    </span>
                   </span>
                 }
                 sharePercent={prod.sharePercent}

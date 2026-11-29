@@ -183,7 +183,7 @@ export function SaleTicket({ ticket, paymentMethods, customers }: SaleTicketProp
           </div>
           {totals.totalUnits > 0 && (
             <p className="text-xs font-semibold text-profit">
-              Ganancia estimada en esta venta: {formatCop(totals.grossProfitCop)}
+              {totals.missingCost ? 'Margen pendiente. Hay productos sin costo confirmado.' : `Ganancia estimada en esta venta: ${formatCop(totals.grossProfitCop)}`}
             </p>
           )}
 
@@ -221,7 +221,7 @@ export function SaleTicket({ ticket, paymentMethods, customers }: SaleTicketProp
 
         <button
           type="submit"
-          disabled={lines.length === 0 || ticket.submitting}
+          disabled={lines.length === 0 || ticket.submitting || !ticket.storageReady}
           className="w-full min-h-[54px] px-5 rounded-2xl border-2 border-ink bg-brand text-base font-extrabold text-paper shadow-stamp-3 hover:bg-brand-strong disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer transition-all"
         >
           <Zap className="h-5 w-5" />

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { withTenantContext, type MarchanteDb } from '@/db';
 import {
@@ -71,6 +72,20 @@ export async function recordQuickSale(businessId: string, rawInput: RecordQuickS
   const bogota = getBogotaParts(saleInstant);
 
   return withTenantContext(businessId, async (tx) => {
+    const clientSaleId = input.clientSaleId;
+    const requestHash = clientSaleId ? createHash('sha256').update(JSON.stringify(input)).digest('hex') : null;
+    if (clientSaleId) {
+      // Un reintento concurrente espera al commit o rollback antes de leer el comprobante.
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${businessId + ':' + clientSaleId}, 0))`);
+      const [existing] = await tx.select().from(sales)
+        .where(and(eq(sales.businessId, businessId), eq(sales.clientSaleId, clientSaleId))).limit(1);
+      if (existing) {
+        if (existing.requestHash !== requestHash) throw new AppError('Este comprobante corresponde a otro tiquete.', 409);
+        const items = await tx.select().from(saleItems).where(eq(saleItems.saleId, existing.id));
+        return { sale: existing, items, replayed: true };
+      }
+    }
+
     const productIds = [...new Set(input.items.map((i) => i.productId))];
     const dbProducts = await tx
       .select()
@@ -101,6 +116,7 @@ export async function recordQuickSale(businessId: string, rawInput: RecordQuickS
       quantity: number;
       unitPriceCop: number;
       unitCostCop: number;
+      zeroCostConfirmed: boolean;
       lineTotalCop: number;
       lineProfitCop: number;
     }> = [];
@@ -136,6 +152,7 @@ export async function recordQuickSale(businessId: string, rawInput: RecordQuickS
         quantity: item.quantity,
         unitPriceCop: effectiveUnitPriceCop,
         unitCostCop: effectiveUnitCostCop,
+        zeroCostConfirmed: dbProd.zeroCostConfirmed,
         lineTotalCop,
         lineProfitCop,
       });
@@ -203,6 +220,8 @@ export async function recordQuickSale(businessId: string, rawInput: RecordQuickS
         customerId: resolvedCustomerId,
         saleCode,
         source: 'QUICK_SALE',
+        clientSaleId,
+        requestHash,
         paymentMethod: input.paymentMethod,
         customerNameSnapshot,
         totalCop,
@@ -229,6 +248,7 @@ export async function recordQuickSale(businessId: string, rawInput: RecordQuickS
     return {
       sale: createdSale!,
       items: insertedItems,
+      replayed: false,
     };
   });
 }
@@ -300,6 +320,7 @@ export async function confirmPendingOrderOneTap(
         quantity: line.quantity,
         unitPriceCop: line.unitPriceCop,
         unitCostCop: line.unitCostCop,
+        zeroCostConfirmed: line.zeroCostConfirmed,
         lineTotalCop: lineTotal,
         lineProfitCop: lineProfit,
       };
@@ -569,6 +590,7 @@ export async function getQuickSaleWorkspaceData(businessId: string) {
     const catNameById = new Map(activeCategories.map((c) => [c.id, c.name]));
 
     return {
+      businessId,
       todayBogota,
       todaySummary,
       paymentMethods: business?.paymentMethods.filter((pm) => pm.enabled) || [],

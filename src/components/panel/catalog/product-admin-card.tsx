@@ -1,3 +1,4 @@
+import { hasRecordedCost } from '@/modules/shared/cost-coverage';
 import React from 'react';
 import { Archive, CheckCircle2, Edit3, Eye, EyeOff, XCircle } from 'lucide-react';
 import { MarginBadge } from '@/components/ui/margin-badge';
@@ -59,7 +60,7 @@ export function ProductAdminCard({ product, onToggle, onEdit, onArchive }: Produ
 
           <div className="pt-1 flex flex-wrap items-baseline gap-2.5">
             <span className="font-mono-cop text-lg font-extrabold text-ink">{formatCop(product.priceCop)}</span>
-            {product.costCop > 0 && <MarginBadge priceCop={product.priceCop} costCop={product.costCop} />}
+            {hasRecordedCost(product.costCop, product.zeroCostConfirmed) ? <MarginBadge priceCop={product.priceCop} costCop={product.costCop} /> : <span className="text-xs text-warning">Costo pendiente</span>}
           </div>
         </div>
       </div>

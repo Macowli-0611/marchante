@@ -58,6 +58,7 @@ export const createProductSchema = z.object({
     .default(''),
   priceCop: integerCopField('El precio'),
   costCop: integerCopField('El costo unitario').optional().default(0),
+  zeroCostConfirmed: z.boolean().optional(),
   imageUrl: z
     .string()
     .trim()

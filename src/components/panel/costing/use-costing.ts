@@ -1,5 +1,6 @@
 'use client';
 
+import { hasRecordedCost } from '@/modules/shared/cost-coverage';
 import { useMemo, useState } from 'react';
 import type { Feedback } from '@/components/ui/feedback-banner';
 import type { CostBreakdownItem } from '@/db/schema';
@@ -18,7 +19,7 @@ export function useCosting(initialData: CostingInitialData) {
 
   const summary = useMemo(() => {
     const margins = products.map((p) => ({ p, m: calculateProductMargin(p.priceCop, p.costCop) }));
-    const withCost = margins.filter(({ p }) => p.costCop > 0);
+    const withCost = margins.filter(({ p }) => hasRecordedCost(p.costCop, p.zeroCostConfirmed));
     const avg =
       withCost.length > 0
         ? Math.round((withCost.reduce((sum, { m }) => sum + m.marginPercent, 0) / withCost.length) * 10) / 10
@@ -27,7 +28,7 @@ export function useCosting(initialData: CostingInitialData) {
       averageMarginPercent: avg,
       healthyCount: withCost.filter(({ m }) => m.health === 'healthy').length,
       lossCount: margins.filter(({ m }) => m.health === 'loss').length,
-      missingCostCount: products.filter((p) => p.costCop === 0).length,
+      missingCostCount: products.filter((p) => !hasRecordedCost(p.costCop, p.zeroCostConfirmed)).length,
     };
   }, [products]);
 
@@ -42,6 +43,7 @@ export function useCosting(initialData: CostingInitialData) {
           ...item,
           priceCop,
           costCop,
+          zeroCostConfirmed: costCop === 0 && (patch.zeroCostConfirmed ?? item.zeroCostConfirmed),
           costBreakdown: patch.costBreakdown ?? item.costBreakdown,
           profitCop: m.profitCop,
           marginPercent: m.marginPercent,
@@ -67,6 +69,7 @@ export function useCosting(initialData: CostingInitialData) {
           productId: prod.id,
           priceCop: prod.priceCop,
           costCop: override?.costCop ?? prod.costCop,
+          zeroCostConfirmed: prod.zeroCostConfirmed,
           costBreakdown: override?.costBreakdown ?? prod.costBreakdown,
           useBreakdownSum: override?.useBreakdownSum ?? false,
         }),
@@ -79,11 +82,12 @@ export function useCosting(initialData: CostingInitialData) {
       updateLocal(prod.id, {
         priceCop: data.product.priceCop,
         costCop: data.product.costCop,
+        zeroCostConfirmed: data.product.zeroCostConfirmed,
         costBreakdown: data.product.costBreakdown,
       });
       setFeedback({
         type: 'success',
-        message: data.product.costCop > 0
+        message: hasRecordedCost(data.product.costCop, data.product.zeroCostConfirmed)
           ? `Costos de "${prod.name}" guardados. Margen bruto: ${formatCop(data.margin.profitCop)} (${data.margin.marginPercent}%).`
           : `Guardamos "${prod.name}". Revisa su costo para calcular el margen.`,
       });

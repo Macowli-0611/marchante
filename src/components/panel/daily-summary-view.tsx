@@ -181,7 +181,7 @@ export function DailySummaryView({ summary }: { summary: DailySummaryData }) {
         {/* 2. Ganancia libre */}
         <div className="card-boleto p-4.5 sm:p-5 flex flex-col justify-between gap-3 bg-profit-soft/30 border-profit/30">
           <span className="text-[11px] font-bold uppercase tracking-wider text-profit flex items-center justify-between">
-            <span>Ganancia estimada</span>
+            <span>{summary.metrics.missingCostSalesCount ? 'Ganancia con costos pendientes' : 'Ganancia estimada'}</span>
             <TrendingUp className="h-4 w-4 text-profit" />
           </span>
           <div>
@@ -297,7 +297,7 @@ export function DailySummaryView({ summary }: { summary: DailySummaryData }) {
                       {formatCop(s.totalCop)}
                     </span>
                     <span className="block font-mono-cop text-[11px] font-semibold text-profit">
-                      +{formatCop(s.grossProfitCop)} libre
+                      {s.missingCost ? 'Margen pendiente' : `${formatCop(s.grossProfitCop)} de margen`}
                     </span>
                   </div>
                 </div>

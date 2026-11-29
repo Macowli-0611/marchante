@@ -1,3 +1,4 @@
+import { lineMissingCost } from '@/modules/shared/cost-coverage';
 import { z } from 'zod';
 import { and, eq, gte, inArray, isNull, lte } from 'drizzle-orm';
 import { withTenantContext } from '@/db';
@@ -93,6 +94,8 @@ export async function getBusinessStatistics(
             .where(inArray(saleItems.saleId, currentSaleIds))
         : [];
 
+    const missingCostSalesCount = new Set(currentSaleItems.filter(lineMissingCost).map((item) => item.saleId)).size;
+
     // 4. Gastos e ingresos extra del periodo actual
     const currentMovements = await tx
       .select()
@@ -172,6 +175,7 @@ export async function getBusinessStatistics(
       {
         productId: string | null;
         productName: string;
+        missingCost: boolean;
         categoryName: string;
         unitsSold: number;
         revenueCop: number;
@@ -196,10 +200,12 @@ export async function getBusinessStatistics(
         existingProd.unitsSold += item.quantity;
         existingProd.revenueCop += item.lineTotalCop;
         existingProd.profitCop += item.lineProfitCop;
+        existingProd.missingCost ||= lineMissingCost(item);
       } else {
         prodMap.set(prodKey, {
           productId: item.productId,
           productName: item.productNameSnapshot,
+          missingCost: lineMissingCost(item),
           categoryName: item.categoryNameSnapshot,
           unitsSold: item.quantity,
           revenueCop: item.lineTotalCop,
@@ -329,16 +335,14 @@ export async function getBusinessStatistics(
       } else {
         timelineExplanation = `${periodInfo.label} has vendido ${formatCop(salesCop)} en ${
           currentSales.length
-        } venta(s), dejando ${formatCop(netProfitCop)} libres después de costos y gastos.`;
+        } venta(s). ${missingCostSalesCount ? 'La ganancia tiene costos pendientes.' : `Ganancia después de costos y gastos: ${formatCop(netProfitCop)}.`}`;
       }
     }
 
     const topProductsExplanation = topProducts[0]
       ? `Tu producto campeón es "${topProducts[0].productName}" con ${
           topProducts[0].unitsSold
-        } unidades vendidas (${formatCop(topProducts[0].revenueCop)} en ventas y ${formatCop(
-          topProducts[0].profitCop,
-        )} de ganancia).`
+        } unidades vendidas (${formatCop(topProducts[0].revenueCop)} en ventas).`
       : 'Cuando registres ventas, aquí verás cuáles productos te dejan más plata.';
 
     const categoriesExplanation = categoryBreakdown[0]
@@ -376,6 +380,7 @@ export async function getBusinessStatistics(
         prevToYmd: periodInfo.prevToYmd,
       },
       overview: {
+        missingCostSalesCount,
         salesCop,
         prevSalesCop,
         salesChangePercent,

@@ -12,5 +12,5 @@ export default async function VenderPage() {
 
   const workspaceData = await getQuickSaleWorkspaceData(session.businessId);
 
-  return <QuickSaleTerminal initialData={workspaceData} />;
+  return <QuickSaleTerminal key={session.businessId} initialData={workspaceData} />;
 }

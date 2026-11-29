@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   pgTable,
   uuid,
@@ -173,6 +174,7 @@ export const products = pgTable(
     // Dinero siempre en enteros (pesos COP sin decimales)
     priceCop: integer('price_cop').notNull(),
     costCop: integer('cost_cop').default(0).notNull(),
+    zeroCostConfirmed: boolean('zero_cost_confirmed').default(false).notNull(),
     costBreakdown: jsonb('cost_breakdown').$type<CostBreakdownItem[]>().default([]).notNull(),
     isHidden: boolean('is_hidden').default(false).notNull(),
     isSoldOut: boolean('is_sold_out').default(false).notNull(),
@@ -266,6 +268,7 @@ export const orderItems = pgTable(
     quantity: integer('quantity').notNull(),
     unitPriceCop: integer('unit_price_cop').notNull(),
     unitCostCop: integer('unit_cost_cop').notNull(),
+    zeroCostConfirmed: boolean('zero_cost_confirmed').default(false).notNull(),
     lineTotalCop: integer('line_total_cop').notNull(),
     notes: text('notes').default('').notNull(),
   },
@@ -287,6 +290,8 @@ export const sales = pgTable(
       .references(() => businesses.id, { onDelete: 'cascade' }),
     customerId: uuid('customer_id').references(() => customers.id, { onDelete: 'set null' }),
     orderId: uuid('order_id').references(() => orders.id, { onDelete: 'set null' }),
+    clientSaleId: uuid('client_sale_id'),
+    requestHash: text('request_hash'),
     saleCode: text('sale_code').notNull(), // Ej. "V-101"
     source: text('source').$type<SaleSource>().default('QUICK_SALE').notNull(),
     paymentMethod: text('payment_method').$type<PaymentMethodCode>().default('cash').notNull(),
@@ -304,6 +309,7 @@ export const sales = pgTable(
   },
   (table) => [
     index('sales_business_date_idx').on(table.businessId, table.businessDate),
+    uniqueIndex('sales_business_client_sale_idx').on(table.businessId, table.clientSaleId).where(sql`${table.clientSaleId} is not null`),
     uniqueIndex('sales_business_code_idx').on(table.businessId, table.saleCode),
     index('sales_business_customer_idx').on(table.businessId, table.customerId),
   ],
@@ -326,6 +332,7 @@ export const saleItems = pgTable(
     // Foto inmutable del precio y costo unitario al instante de la venta
     unitPriceCop: integer('unit_price_cop').notNull(),
     unitCostCop: integer('unit_cost_cop').notNull(),
+    zeroCostConfirmed: boolean('zero_cost_confirmed').default(false).notNull(),
     lineTotalCop: integer('line_total_cop').notNull(),
     lineProfitCop: integer('line_profit_cop').notNull(),
   },

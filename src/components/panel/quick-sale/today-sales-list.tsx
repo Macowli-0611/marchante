@@ -1,4 +1,6 @@
+import { ConfirmActionButton } from '@/components/ui/confirm-action-button';
 import React from 'react';
+import { lineMissingCost } from '@/modules/shared/cost-coverage';
 import { RotateCcw } from 'lucide-react';
 import { formatBogotaTime12h } from '@/modules/shared/bogota-time';
 import { formatCop } from '@/modules/shared/currency';
@@ -57,20 +59,23 @@ export function TodaySalesList({ todayBogota, sales, onVoid }: TodaySalesListPro
                 <div className="text-right">
                   <p className="font-mono-cop text-sm font-extrabold text-ink">{formatCop(sale.totalCop)}</p>
                   <p className="font-mono-cop text-[11px] font-bold text-profit">
-                    Ganancia: {formatCop(sale.grossProfitCop)}
+                    {sale.items.some(lineMissingCost) ? 'Margen pendiente por costos' : `Ganancia: ${formatCop(sale.grossProfitCop)}`}
                   </p>
                 </div>
                 {!sale.voidedAt && (
-                  <button
+                  <ConfirmActionButton
                     type="button"
-                    onClick={() => onVoid(sale)}
+                    question={`¿Anular la venta #${sale.saleCode}?`}
+                    detail={`Se descontarán ${formatCop(sale.totalCop)} de tus ventas. El comprobante quedará marcado como anulado.`}
+                    keepLabel="Conservar venta" confirmLabel="Sí, anular venta"
+                    onConfirm={() => onVoid(sale)}
                     title="Anular esta venta"
                     aria-label={`Anular venta #${sale.saleCode}`}
                     className="min-h-[36px] px-2.5 rounded-lg border border-line bg-canvas text-xs font-bold text-danger hover:bg-danger-soft inline-flex items-center gap-1 cursor-pointer"
                   >
                     <RotateCcw className="h-3 w-3" />
                     Anular
-                  </button>
+                  </ConfirmActionButton>
                 )}
               </div>
             </div>

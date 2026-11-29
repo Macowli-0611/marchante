@@ -1,5 +1,6 @@
 'use client';
 
+import { hasRecordedCost } from '@/modules/shared/cost-coverage';
 import React, { useMemo, useState } from 'react';
 import { CloseButton, Dialog } from '@/components/ui/dialog';
 import { ImageCropperUploader } from '@/components/panel/image-cropper-uploader';
@@ -128,11 +129,20 @@ export function ProductFormDialog({ productId, initialValues, categories, onClos
                 type="text"
                 inputMode="numeric"
                 value={formatCop(values.costCop, { withSymbol: false })}
-                onChange={(e) => set('costCop', parseCopInput(e.target.value))}
+                onChange={(e) => {
+                  const costCop = parseCopInput(e.target.value);
+                  setValues((prev) => ({ ...prev, costCop, zeroCostConfirmed: false }));
+                }}
                 className="w-full min-h-[44px] rounded-xl border border-line bg-paper px-3.5 py-2 text-base font-mono-cop font-bold text-ink"
               />
+              {values.costCop === 0 && (
+                <label className="flex min-h-11 items-center gap-2 text-xs">
+                  <input type="checkbox" checked={values.zeroCostConfirmed} onChange={(e) => set('zeroCostConfirmed', e.target.checked)} />
+                  Confirmo que el costo es $0
+                </label>
+              )}
               <p className="mt-1 text-xs font-semibold text-profit">
-                {values.costCop > 0 && priceText
+                {hasRecordedCost(values.costCop, values.zeroCostConfirmed) && priceText
                   ? `Margen bruto: ${formatCop(margin.profitCop)} (${margin.marginPercent}%)`
                   : 'Completa el precio y el costo para ver el margen estimado.'}
               </p>
