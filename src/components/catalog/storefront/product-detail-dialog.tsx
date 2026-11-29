@@ -53,11 +53,11 @@ export function ProductDetailDialog({ product, theme, onClose, onAdd }: ProductD
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Ej. Sin salsa, bien doradito, para regalo..."
-            className="w-full min-h-[42px] rounded-xl border border-line bg-canvas px-3 py-2 text-sm text-ink"
+            className="w-full min-h-[42px] rounded-xl border border-line bg-canvas px-3 py-2 text-base sm:text-sm text-ink"
           />
         </div>
 
-        <div className="flex items-center gap-3 pt-2">
+        <div className="flex items-center flex-wrap gap-3 pt-2">
           <div className="inline-flex items-center rounded-xl border-2 border-ink bg-canvas">
             <button
               type="button"
@@ -84,7 +84,7 @@ export function ProductDetailDialog({ product, theme, onClose, onAdd }: ProductD
             type="button"
             onClick={() => onAdd(product, quantity, notes)}
             style={{ backgroundColor: theme.brandColor }}
-            className="flex-1 min-h-[48px] px-4 rounded-xl border-2 border-ink text-sm font-extrabold text-paper shadow-stamp-2 flex items-center justify-between cursor-pointer"
+            className="flex-1 min-w-[10rem] min-h-[48px] px-4 rounded-xl border-2 border-ink text-sm font-extrabold text-paper shadow-stamp-2 flex items-center justify-between gap-2 cursor-pointer"
           >
             <span>Agregar al pedido</span>
             <span className="font-mono-cop">{formatCop(product.priceCop * quantity)}</span>

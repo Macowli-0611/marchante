@@ -30,20 +30,15 @@ export function Dialog({
   zIndexClass = 'z-50',
   children,
 }: DialogProps) {
-  const overlayRef = useRef<HTMLDivElement | null>(null);
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
-
+  const dialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    const previouslyFocused = document.activeElement as HTMLElement | null;
-    overlayRef.current?.focus({ preventScroll: true });
-    function handleKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') onCloseRef.current();
-    }
-    document.addEventListener('keydown', handleKey);
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const trigger = document.activeElement as HTMLElement | null;
+    dialog.showModal();
     return () => {
-      document.removeEventListener('keydown', handleKey);
-      previouslyFocused?.focus?.({ preventScroll: true });
+      dialog.close();
+      trigger?.focus({ preventScroll: true });
     };
   }, []);
 
@@ -53,18 +48,16 @@ export function Dialog({
       : 'items-center p-4';
 
   return (
-    <div
-      ref={overlayRef}
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialogRef}
       aria-labelledby={labelledBy}
-      tabIndex={-1}
-      className={`fixed inset-0 ${zIndexClass} flex justify-center bg-ink/65 outline-none ${placementClass} ${
-        scrollable ? 'overflow-y-auto' : ''
-      }`}
+      onCancel={event => { event.preventDefault(); onClose(); }}
+      className={`fixed inset-0 m-0 h-dvh w-full max-h-none max-w-none border-0 bg-transparent p-0 text-inherit backdrop:bg-ink/65 ${zIndexClass}`}
     >
-      {children}
-    </div>
+      <div className={`flex h-full justify-center overscroll-contain ${placementClass} ${scrollable ? 'overflow-y-auto' : ''} [&>*]:max-h-full [&>*]:overflow-y-auto [&>*]:overscroll-contain`}>
+        {children}
+      </div>
+    </dialog>
   );
 }
 
@@ -78,13 +71,13 @@ interface CloseButtonProps {
 /** Botón cuadrado con una X, usado en la cabecera de los diálogos. */
 export function CloseButton({ label, onClick, size = 'md', className = '' }: CloseButtonProps) {
   const sizeClass =
-    size === 'sm' ? 'h-8 w-8 rounded-lg' : size === 'lg' ? 'h-10 w-10 rounded-xl' : 'h-9 w-9 rounded-xl';
+    size === 'sm' ? 'h-11 w-11 sm:h-8 sm:w-8 rounded-lg' : size === 'lg' ? 'h-11 w-11 sm:h-10 sm:w-10 rounded-xl' : 'h-11 w-11 sm:h-9 sm:w-9 rounded-xl';
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label={label}
-      className={`${sizeClass} border border-line inline-flex items-center justify-center cursor-pointer ${className}`}
+      className={`${sizeClass} shrink-0 border border-line inline-flex items-center justify-center cursor-pointer ${className}`}
     >
       <X className={size === 'lg' ? 'h-5 w-5' : 'h-4 w-4'} />
     </button>

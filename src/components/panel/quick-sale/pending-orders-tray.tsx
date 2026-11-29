@@ -73,7 +73,7 @@ export function PendingOrdersTray({ orders, busyOrderId, onConfirm, onCancel }: 
                 {ord.notes && <p className="text-xs italic text-warning">Nota: &ldquo;{ord.notes}&rdquo;</p>}
               </div>
 
-              <div className="border-t border-line pt-3 flex items-center justify-between gap-2">
+              <div className="border-t border-line pt-3 flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono-cop text-lg font-extrabold text-ink">{formatCop(ord.totalCop)}</span>
 
                 <div className="flex items-center gap-2">

@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { FolderPlus, Package, Plus } from 'lucide-react';
+import { ListRequestStatus } from './list-request-status';
 import { FeedbackBanner } from '@/components/ui/feedback-banner';
 import { Pagination } from '@/components/ui/pagination';
 import { CatalogToolbar } from './catalog/catalog-toolbar';
@@ -79,7 +80,7 @@ export function CatalogManager({
     });
   }
 
-  const hasFilters = Boolean(catalog.search) || catalog.statusFilter !== 'all';
+  const hasFilters = Boolean(catalog.search) || catalog.statusFilter !== 'all' || catalog.selectedCategoryId !== 'all';
 
   return (
     <div className="space-y-6 pb-20">
@@ -114,32 +115,34 @@ export function CatalogManager({
 
       <FeedbackBanner feedback={catalog.feedback} onDismiss={catalog.clearFeedback} />
 
-      <CategoryStrip
-        categories={catalog.categories}
-        totalProducts={catalog.pagination.total}
-        selectedCategoryId={catalog.selectedCategoryId}
-        onSelect={catalog.changeCategory}
-        onMove={catalog.moveCategory}
-        onRename={setCategoryDialog}
-        onArchive={catalog.archiveCategory}
-      />
-
       <CatalogToolbar
+        categories={catalog.categories}
+        categoryId={catalog.selectedCategoryId}
+        onCategoryChange={catalog.changeCategory}
         search={catalog.search}
         onSearchChange={catalog.changeSearch}
         status={catalog.statusFilter}
         onStatusChange={catalog.changeStatus}
       />
 
-      {catalog.products.length === 0 ? (
+      <CategoryStrip
+        categories={catalog.categories}
+        onMove={catalog.moveCategory}
+        onRename={setCategoryDialog}
+        onArchive={catalog.archiveCategory}
+      />
+
+      {catalog.listStatus !== 'ready' ? (
+        <ListRequestStatus status={catalog.listStatus} subject="productos" onRetry={catalog.retry} />
+      ) : catalog.products.length === 0 ? (
         <div className="card-boleto p-10 text-center space-y-3">
           <div className="mx-auto h-12 w-12 rounded-2xl bg-brand-soft border border-brand/30 flex items-center justify-center text-brand">
             <Package className="h-6 w-6" />
           </div>
-          <h3 className="font-display text-xl font-bold text-ink">Todavía no hay productos en esta vista</h3>
+          <h3 className="font-display text-xl font-bold text-ink">{hasFilters ? 'No encontramos productos con estos filtros' : 'Todavía no hay productos en esta vista'}</h3>
           <p className="text-sm text-ink-muted max-w-md mx-auto">
             {hasFilters
-              ? 'Prueba limpiando el buscador o cambiando el filtro de estado.'
+              ? 'Prueba con otro nombre, categoría o estado.'
               : 'Anímate a subir tu primer producto con su precio en pesos y su foto para estrenar la vitrina.'}
           </p>
           <button
@@ -152,10 +155,7 @@ export function CatalogManager({
           </button>
         </div>
       ) : (
-        <div
-          aria-busy={catalog.loadingList}
-          className={`grid grid-cols-1 md:grid-cols-2 gap-4 ${catalog.loadingList ? 'opacity-60' : ''}`}
-        >
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {catalog.products.map((prod) => (
             <ProductAdminCard
               key={prod.id}
@@ -168,11 +168,11 @@ export function CatalogManager({
         </div>
       )}
 
-      <Pagination
+      {catalog.listStatus === 'ready' && <Pagination
         page={catalog.pagination.page}
         totalPages={catalog.pagination.totalPages}
         onPageChange={catalog.goToPage}
-      />
+      />}
 
       {categoryDialog && (
         <CategoryDialog

@@ -47,8 +47,8 @@ export function ProductCard({ product, cardStyle, theme, quantityInCart, onOpen 
         )}
 
         <div className="flex-1 min-w-0 space-y-1">
-          <div className="flex items-start justify-between gap-2">
-            <h3 className={`${headingFont} text-base sm:text-lg leading-snug`}>{product.name}</h3>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <h3 className={`${headingFont} min-w-0 break-words text-base sm:text-lg leading-snug`}>{product.name}</h3>
             {quantityInCart > 0 && (
               <span
                 className="rounded-full px-2.5 py-0.5 text-xs font-mono-cop font-extrabold text-paper shrink-0"
@@ -61,7 +61,7 @@ export function ProductCard({ product, cardStyle, theme, quantityInCart, onOpen 
 
           {product.description && <p className="text-xs opacity-80 line-clamp-2">{product.description}</p>}
 
-          <div className="pt-1.5 flex items-center justify-between gap-2">
+          <div className="pt-1.5 flex flex-wrap items-center justify-between gap-2">
             <span className="font-mono-cop text-base sm:text-lg font-extrabold">{formatCop(product.priceCop)}</span>
 
             {product.isSoldOut ? (
@@ -76,7 +76,7 @@ export function ProductCard({ product, cardStyle, theme, quantityInCart, onOpen 
                   onOpen(product);
                 }}
                 style={{ backgroundColor: brandColor }}
-                className="min-h-[38px] px-3.5 inline-flex items-center gap-1 rounded-xl border border-ink text-xs font-bold text-paper shadow-stamp-1 cursor-pointer"
+                className="min-h-11 px-3.5 inline-flex items-center gap-1 rounded-xl border border-ink text-xs font-bold text-paper shadow-stamp-1 cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Pedir

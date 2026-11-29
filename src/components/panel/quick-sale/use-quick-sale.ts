@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import type { PaymentMethodCode } from '@/db/schema';
 import { formatCop } from '@/modules/shared/currency';
 import { lineMissingCost } from '@/modules/shared/cost-coverage';
@@ -31,6 +32,7 @@ async function postJson(url: string, method: string, body: unknown, signal?: Abo
  * (E4, E5), ventas de hoy con anulación (E7) y sello de celebración (E6).
  */
 export function useQuickSale(initialData: QuickSaleInitialData) {
+  const router = useRouter();
   const [pendingOrders, setPendingOrders] = useState(initialData.pendingOrders);
   const [todaySales, setTodaySales] = useState(initialData.todaySales);
   const [customers, setCustomers] = useState(initialData.customers);
@@ -165,6 +167,7 @@ export function useQuickSale(initialData: QuickSaleInitialData) {
         setSaleNotes('');
         setCashTenderedCop(0);
       }
+      router.refresh();
       const { sale } = data;
       if (sale.voidedAt) {
         setStampBanner({ title: `Venta #${sale.saleCode} anulada`, subtitle: 'Este comprobante ya fue anulado.' });
@@ -228,6 +231,7 @@ export function useQuickSale(initialData: QuickSaleInitialData) {
         setErrorMsg(data.error || 'No se pudo confirmar el pedido.');
         return;
       }
+      router.refresh();
       triggerSaleFeedback(soundEnabled);
       setStampBanner({
         title: `¡Pedido #${ord.orderCode} confirmado como venta #${data.sale.saleCode}!`,
@@ -250,7 +254,8 @@ export function useQuickSale(initialData: QuickSaleInitialData) {
         orderId: ord.id,
         reason: 'Pedido descartado desde el mostrador',
       });
-      if (!ok) setErrorMsg(data.error || 'No se pudo descartar el pedido.');
+      if (ok) router.refresh();
+      else setErrorMsg(data.error || 'No se pudo descartar el pedido.');
       await refreshWorkspace();
     } catch {
       setErrorMsg('Error de conexión al descartar el pedido.');
@@ -270,6 +275,7 @@ export function useQuickSale(initialData: QuickSaleInitialData) {
       setErrorMsg(data.error || 'No se pudo anular la venta.');
       return;
     }
+    router.refresh();
     await refreshWorkspace();
   }
 

@@ -12,7 +12,7 @@ interface CartBarProps {
 export function CartBar({ totalUnits, totalCop, brandColor, onOpen }: CartBarProps) {
   if (totalUnits <= 0) return null;
   return (
-    <div className="fixed bottom-0 inset-x-0 z-30 p-3 sm:p-4 bg-gradient-to-t from-ink/40 to-transparent">
+    <div className="fixed bottom-0 inset-x-0 z-30 p-3 pb-[max(.75rem,env(safe-area-inset-bottom))] sm:p-4 bg-gradient-to-t from-ink/40 to-transparent">
       <div className="mx-auto max-w-2xl">
         <button
           type="button"

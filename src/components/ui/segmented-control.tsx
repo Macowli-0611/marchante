@@ -31,7 +31,7 @@ export function SegmentedControl<T extends string>({
             type="button"
             aria-pressed={selected}
             onClick={() => onChange(opt.id)}
-            className={`min-h-[38px] px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+            className={`min-h-11 sm:min-h-[38px] px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
               selected ? 'bg-paper text-ink border border-ink' : 'text-ink-muted hover:text-ink'
             }`}
           >
